@@ -11,6 +11,10 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: { case_sensitive: false },
     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 8 }, allow_nil: true
+  # has_secure_password skips a blank password, so a set/reset save would succeed while
+  # changing nothing. The pages that set a password save with this context, which makes
+  # the field required there and nowhere else (admin edits, the throwaway invite password).
+  validates :password, presence: true, on: :password_change
 
   # Salted into the generated token so it stops validating the moment the
   # password changes (has_secure_password exposes #password_salt for this).

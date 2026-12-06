@@ -114,6 +114,10 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(helper.field_required?(ActivityNote.new, :author)).to be false
     end
 
+    it "is false for a presence validation limited by on:" do
+      expect(helper.field_required?(User.new, :password)).to be false
+    end
+
     it "follows belongs_to for foreign keys: required unless optional" do
       expect(helper.field_required?(Lead.new, :customer_id)).to be true
       expect(helper.field_required?(Job.new, :lead_id)).to be false

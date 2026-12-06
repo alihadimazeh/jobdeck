@@ -62,6 +62,24 @@ RSpec.describe "Passwords", type: :request, skip_authentication: true do
       expect(response).to redirect_to(edit_password_path(token))
     end
 
+    [
+      [ "a blank password", { password: "", password_confirmation: "" } ],
+      [ "a whitespace-only password", { password: "   ", password_confirmation: "   " } ],
+      [ "a blank password with a confirmation", { password: "", password_confirmation: "newpassword123" } ]
+    ].each do |label, params|
+      it "rejects #{label} and leaves the password and link as they were" do
+        user = create(:user, password: "password123", password_confirmation: "password123")
+        token = user.generate_token_for(:password_reset)
+
+        patch password_path(token), params: params
+
+        expect(response).to redirect_to(edit_password_path(token))
+        expect(flash[:alert]).to include("Password can't be blank")
+        expect(User.authenticate_by(email: user.email, password: "password123")).to eq(user)
+        expect(User.find_by_token_for(:password_reset, token)).to eq(user)
+      end
+    end
+
     it "rejects an expired or tampered token" do
       patch password_path("bogus-token"), params: { password: "newpassword123", password_confirmation: "newpassword123" }
       expect(response).to redirect_to(new_password_path)

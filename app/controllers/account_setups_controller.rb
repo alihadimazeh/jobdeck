@@ -7,7 +7,9 @@ class AccountSetupsController < ApplicationController
   end
 
   def update
-    if @user.update(password_params)
+    @user.assign_attributes(password_params)
+
+    if @user.save(context: :password_change)
       start_new_session_for(@user)
       redirect_to root_path, notice: "Welcome! Your password has been set."
     else
