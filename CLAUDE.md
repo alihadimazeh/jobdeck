@@ -155,6 +155,7 @@ below). SSO is postponed — see "Role-based Authorization" → "Rollout order" 
   `httponly`, `same_site: :lax` cookie holding only the session's id
   (`app/controllers/concerns/authentication.rb`, the Rails 8 generator pattern). Sign-out (or
   `User.destroy`) deletes the row, which immediately invalidates the cookie — no revocation list.
+  A password reset deletes all of the user's rows, signing out every device.
 - `Current` (`ActiveSupport::CurrentAttributes`) holds the resolved `session`/`user`, resolved once
   per request via `resume_session`.
 - `before_action :require_authentication` runs everywhere by default; opt out per action with

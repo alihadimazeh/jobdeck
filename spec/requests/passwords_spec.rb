@@ -53,6 +53,31 @@ RSpec.describe "Passwords", type: :request, skip_authentication: true do
       expect(User.authenticate_by(email: user.email, password: "newpassword123")).to eq(user)
     end
 
+    it "signs out every existing session, so a stolen one stops working" do
+      user = create(:user, password: "password123", password_confirmation: "password123")
+      post session_path, params: { email: user.email, password: "password123" }
+      get root_path
+      expect(response).to have_http_status(:success)
+
+      token = user.generate_token_for(:password_reset)
+      expect {
+        patch password_path(token), params: { password: "newpassword123", password_confirmation: "newpassword123" }
+      }.to change { user.sessions.count }.from(1).to(0)
+
+      get root_path
+      expect(response).to redirect_to(new_session_path)
+    end
+
+    it "keeps existing sessions when the reset is rejected" do
+      user = create(:user, password: "password123", password_confirmation: "password123")
+      user.sessions.create!
+      token = user.generate_token_for(:password_reset)
+
+      expect {
+        patch password_path(token), params: { password: "newpassword123", password_confirmation: "different" }
+      }.not_to change { user.sessions.count }
+    end
+
     it "re-renders with an error when the passwords don't match" do
       user = create(:user)
       token = user.generate_token_for(:password_reset)
