@@ -18,7 +18,9 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    if @user.update(password_params)
+    @user.assign_attributes(password_params)
+
+    if @user.save(context: :password_change)
       redirect_to new_session_path, notice: "Password reset. Sign in with your new password."
     else
       redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence

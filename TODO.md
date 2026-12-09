@@ -18,7 +18,7 @@ traces CLAUDE.md links to.
 From a full review of front-end, back-end, design and security. Items marked **(reproduced)**
 were confirmed with a throwaway spec; the rest were found by reading the code.
 
-**Where to start:** R1 → R2 → R3 → R4 first. Each is a small change and a bug a user can hit
+**Where to start:** R2 → R3 → R4 first. Each is a small change and a bug a user can hit
 today; one PR each, with a regression spec. Then R5 and R6 together as a "ready to deploy" pass,
 since they only matter once the app is reachable from outside. R7–R9 are quick hardening that can
 ride along with that pass. R10 needs a decision before any code. R11–R16 are cleanup; batch them
@@ -26,12 +26,6 @@ into one or two small PRs whenever convenient.
 
 ### Fix first (user-facing bugs)
 
-- [ ] **R1 — Blank password is accepted on invite and reset. (reproduced)** An empty password
-      to `AccountSetupsController#update` signs the user in with "Your password has been set",
-      but the digest is unchanged and the invite token stays valid. `PasswordsController#update`
-      likewise reports "Password reset" while changing nothing. `has_secure_password` ignores
-      `""`, and only the browser's `required` attribute guards it. Reject a blank password
-      server-side in both controllers; add request specs.
 - [ ] **R2 — Password reset leaves existing sessions alive. (reproduced)** A reset should lock
       out anyone holding a stolen session. Add `@user.sessions.destroy_all` on a successful
       reset in `PasswordsController#update`.

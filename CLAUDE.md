@@ -174,6 +174,11 @@ below). SSO is postponed — see "Role-based Authorization" → "Rollout order" 
   authenticated-only sidebar on the sign-in page would be backwards.
 - `password` validates `length: { minimum: 8 }, allow_nil: true` — `allow_nil` so updating a
   User without touching the password doesn't fail the length check.
+- **A blank password is silently ignored, not rejected:** `has_secure_password` skips `""`, so
+  `update(password: "")` succeeds without changing anything. Pages that set a password
+  (`PasswordsController`/`AccountSetupsController#update`) therefore save with
+  `save(context: :password_change)`, which turns on `User`'s `presence: true, on:
+  :password_change` rule. Any future "change my password" page must do the same.
 - No public sign-up: `db/seeds.rb` creates one demo user per role (`admin@`, `pm@`, `sales@`,
   `viewer@jobdeck.test`, password `jobdeck-demo`, or `SEED_PASSWORD`, which production requires),
   and every other account is created by an admin (see "User Management" below). The seeded
