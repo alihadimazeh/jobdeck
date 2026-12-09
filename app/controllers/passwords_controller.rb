@@ -7,7 +7,7 @@ class PasswordsController < ApplicationController
   end
 
   def create
-    if user = User.find_by(email: params[:email])
+    if (user = User.find_by(email: params[:email]))
       PasswordsMailer.reset(user).deliver_later
     end
 
@@ -21,6 +21,8 @@ class PasswordsController < ApplicationController
     @user.assign_attributes(password_params)
 
     if @user.save(context: :password_change)
+      # Sign out every device, so a reset locks out anyone holding a stolen session.
+      @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password reset. Sign in with your new password."
     else
       redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence
