@@ -1,0 +1,50 @@
+name: Dependabot auto-merge
+
+# Runs after CI finishes, so it never needs branch protection to wait for checks: it only
+# acts on a CI run that already succeeded. It checks out no code, so the write token
+# never runs anything from the PR.
+on:
+  workflow_run:
+    workflows: [ CI ]
+    types: [ completed ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash-merge minor and patch updates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --state open --json number,author \
+            --jq '.[] | select(.author.login == "app/dependabot") | .number')
+          if [ -z "$pr" ]; then echo "No open Dependabot PR for $BRANCH"; exit 0; fi
+          title=$(gh pr view "$pr" --json title --jq .title)
+
+          # Grouped PRs only ever hold minor/patch updates (see dependabot.yml).
+          # A single-gem PR merges only when its major version is unchanged.
+          if [[ "$title" =~ -minor-patch\ group ]]; then
+            :
+          elif [[ "$title" =~ from\ v?([0-9]+)[^\ ]*\ to\ v?([0-9]+) ]] &&
+               [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]; then
+            :
+          else
+            echo "#$pr ($title) is a major or unrecognised update; leaving it for review."
+            exit 0
+          fi
+
+          # --match-head-commit: merge only the commit CI just passed, never a newer push.
+          gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"
