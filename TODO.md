@@ -13,6 +13,88 @@ traces CLAUDE.md links to.
       Pundit shipped (PRs #92/#93). It's also what would let ActivityNote/Document permissions
       narrow to "your own" notes; today any non-viewer role can edit any of them.
 
+## Review findings (2026-11-15)
+
+From a full review of front-end, back-end, design and security. Items marked **(reproduced)**
+were confirmed with a throwaway spec; the rest were found by reading the code.
+
+**Where to start:** R3 → R4 first. Each is a small change and a bug a user can hit
+today; one PR each, with a regression spec. Then R5 and R6 together as a "ready to deploy" pass,
+since they only matter once the app is reachable from outside. R7–R9 are quick hardening that can
+ride along with that pass. R10 needs a decision before any code. R11–R16 are cleanup; batch them
+into one or two small PRs whenever convenient.
+
+### Fix first (user-facing bugs)
+
+- [ ] **R3 — Quote status is freely editable, breaking the conversion invariant. (reproduced)**
+      The edit form exposes `status`, so an accepted quote can be set back to "rejected" while
+      its lead stays converted with a job. Accepting a second quote through the edit form then
+      raises `RuntimeError` out of `QuotesController#update` (a 500). Accepted quotes also stay
+      editable, so their line items can drift from the order they seeded. Drop `accepted` from
+      the form's select (accept only via the Accept button), lock accepted quotes against
+      edits, and make `update` handle the conversion error like `accept` does.
+- [ ] **R4 — Estimation tool can silently drop the Labour row. (reproduced)**
+      `quote_form_controller.js#populateLineItems` adds two rows using `Date.now()` as each
+      row's index. When both land in the same millisecond they share an index and the server
+      keeps only the last one (saved "Materials" only, total 300 instead of 500). 21 of 100
+      repeated clicks collided in a real browser; a first click on a cold page did not. Use a
+      counter instead of `Date.now()` (same in `addRoom`/`addLineItem` and
+      `order_form_controller.js`), and extend the system spec in `quotes_ui_spec.rb` to save
+      and assert both rows persist.
+
+### Before deploying anywhere reachable
+
+- [ ] **R5 — Uploaded documents are readable without signing in. (reproduced)** A signed-out
+      request to a document's `rails_blob_path` returns the file. The signed link never
+      expires, so anyone it's forwarded to can open contracts and invoices. Serve files through
+      a controller that requires authentication (and `authorize`s the Document) instead of
+      linking to Active Storage's public routes.
+- [ ] **R6 — Production config is still at Rails defaults** (`config/environments/production.rb`):
+      - enable `force_ssl` / `assume_ssl`, and set `secure:` on the session cookie in
+        `Authentication#start_new_session_for`;
+      - set `config.hosts`;
+      - mailer host is `example.com` with no SMTP, so invite and reset links would be dead;
+      - `config/deploy.yml` still has the placeholder server and registry.
+- [ ] **R7 — Rate-limit password reset and account setup.** Only `SessionsController#create` is
+      limited; `PasswordsController#create` can be used to spam reset emails.
+- [ ] **R8 — Turn on a Content Security Policy.** The initializer is entirely commented out.
+      Two inline bits block a strict policy and need moving first: the `onclick` in
+      `shared/_flash.html.erb` (make it a Stimulus action) and the inline `style=` anchor names
+      in `shared/_row_actions.html.erb`.
+- [ ] **R9 — Quote/order numbers can collide.** `assign_order_number` / `assign_quote_number`
+      read the max and add one with no lock, so two simultaneous creates hit the unique index
+      and 500. The string `maximum` also sorts wrongly past 9999 in a year. Use a lock or a
+      sequence, and compare numerically.
+
+### Needs a decision
+
+- [ ] **R10 — Sales can create a job and order by accepting a quote. (reproduced)**
+      `QuotePolicy#accept?` is `update?`, so a sales user's accept creates both despite being
+      read-only on jobs and orders. Either keep it and document it in CLAUDE.md as intended, or
+      restrict `accept?` to admin/project_manager. Add the case to `role_gating_spec.rb` either
+      way.
+
+### Cleanup
+
+- [ ] **R11 — Dead JSON branches.** `POST /customers.json` raises `ActionView::MissingTemplate`
+      (reproduced); the same scaffold `format.json` branches exist for orders, activity notes
+      and documents with no templates. Delete the branches, and the leads/jobs/quotes jbuilder
+      views too if no API is planned.
+- [ ] **R12 — `bin/ci` doesn't run RSpec.** `config/ci.rb` runs only `bin/rails test`, so the
+      local CI command skips the whole RSpec suite. GitHub Actions runs both. Add a
+      `bundle exec rspec` step.
+- [ ] **R13 — `users.role` is nullable.** Add `null: false` to match the enum's default.
+- [ ] **R14 — Small controller tidy-ups.** `set_notable` and `set_documentable` are the same
+      method in two controllers (extract a concern); `QuotesController#accept` shows raw
+      exception messages to the user; changing a job's customer leaves its orders on the old
+      customer.
+- [ ] **R15 — Line-item totals in the browser use floats.** Stored values are right (the server
+      recalculates with decimals), but the on-screen preview can differ by a cent. Round in
+      cents in `quote_form_controller.js` / `order_form_controller.js`.
+- [ ] **R16 — Stale comments.** `application.css` still calls the navy palette a "trial", and
+      `config/initializers/pagy.rb` describes `Pagy::Frontend`/`pagy_nav`, which don't exist in
+      Pagy 43.
+
 ## Phase 7 — Design Quality Pass (Impeccable)
 
 A scored design review of the surfaces a portfolio reviewer sees first, judged against
