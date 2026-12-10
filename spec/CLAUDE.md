@@ -79,6 +79,13 @@ when it resets a session, so every system spec errored after passing ("* is not 
 Capybara release fixes the reset. To test against a specific Chrome locally, `selenium-manager
 --browser chrome --browser-version N` caches that Chrome for Testing and its driver.
 
+## Animations are off in system specs
+
+`spec/support/capybara_animations.rb` sets `Capybara.disable_animation = true`. Popovers grow
+into place over 0.2s, and a click sent mid-animation can miss its button and light-dismiss the
+popover instead (one CI failure in `dashboard_ui_spec.rb`). After opening a popover, still wait
+for something inside it (`have_field(..., visible: true)`) before clicking.
+
 ## Pagination-order flake (fixed, PR #56)
 
 The "paginates when there are more records than one page" specs used to fail under some `--seed`
