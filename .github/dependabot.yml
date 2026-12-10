@@ -5,8 +5,16 @@ updates:
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  # One weekly PR for every minor/patch gem update instead of one each. Major
+  # versions still get their own PR and are never auto-merged.
+  groups:
+    bundler-minor-patch:
+      update-types: [ minor, patch ]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  groups:
+    actions-minor-patch:
+      update-types: [ minor, patch ]

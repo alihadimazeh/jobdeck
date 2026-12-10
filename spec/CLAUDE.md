@@ -70,6 +70,15 @@ update. A Chrome for Testing binary from `~/.cache/selenium/chrome/linux64/<ver>
 same-version driver also works. Run long suites under `timeout`: with a mismatched driver one run
 kept going for over two hours without ever reaching the app.
 
+## Chrome 158 vs Capybara's reset (patched)
+
+Chrome 158 rejects the `origin: "*"` that Capybara 3.40.0 sends to `Storage.clearDataForOrigin`
+when it resets a session, so every system spec errored after passing ("* is not a valid URL",
+"0 failures and 2 other errors"). `spec/support/capybara_chrome_reset.rb` swaps that call for
+`Network.clearBrowserCookies` plus a clear of the app's own origin. Delete the patch once a
+Capybara release fixes the reset. To test against a specific Chrome locally, `selenium-manager
+--browser chrome --browser-version N` caches that Chrome for Testing and its driver.
+
 ## Pagination-order flake (fixed, PR #56)
 
 The "paginates when there are more records than one page" specs used to fail under some `--seed`

@@ -41,6 +41,15 @@ RSpec.describe User, type: :model do
       user.email = "changed@example.com"
       expect(user).to be_valid
     end
+
+    it "requires a password in the :password_change context, and only there" do
+      user = User.find(create(:user).id) # fresh load, as the controllers do: no password in memory
+      user.password = ""
+
+      expect(user.valid?).to be true
+      expect(user.valid?(:password_change)).to be false
+      expect(user.errors[:password]).to include("can't be blank")
+    end
   end
 
   describe "#authenticate" do
