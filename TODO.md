@@ -138,8 +138,8 @@ in the same PR so DESIGN.md stays in sync with `application.css`.
       quotes, Quote show / Accept, Job show with orders, Customer index). One critique + polish
       PR per surface.
 - [ ] **P7.6** — Quiet the detector's known false positives before `/impeccable hooks on`:
-      `overused-font` on Inter is deliberate (self-hosted for offline use), and every hit in
-      `app/assets/builds/tailwind.css` is compiled daisyUI output. Use `/impeccable hooks
+      every hit in `app/assets/builds/tailwind.css` is compiled daisyUI output. (The
+      `overused-font` hit on Inter went away when the app switched to Public Sans.) Use `/impeccable hooks
       ignore-rule` / `ignore-file`.
 
 ## Needs a product decision

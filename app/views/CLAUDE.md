@@ -23,8 +23,8 @@ Palette values live in that file.
   `aria-label`). Placeholders don't count. `spec/requests/form_control_labels_spec.rb` checks the
   Lead index and the Quote/Order forms, including their JS row `<template>`s; the Job index's
   status filter label is covered by `spec/requests/jobs_spec.rb`.
-- Inter is self-hosted (`app/assets/fonts/inter/`) so the app works offline on a job site; don't
-  add external font requests.
+- Public Sans is self-hosted (`app/assets/fonts/public-sans/`) so the app works offline on a job
+  site; don't add external font requests.
 
 ## Shared partials: the non-obvious parts
 

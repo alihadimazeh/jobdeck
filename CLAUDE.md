@@ -292,8 +292,9 @@ or the two small table polish items below, which happened after that plan finish
   so a `jobdeck-dark` theme is a later drop-in with zero view changes.
 - **Rule: always use daisyUI's semantic classes, never `amber-*`/`gray-*`/raw hex in a
   view.** (`amber-*` was the pre-redesign accent — if you see it, it's a regression.)
-- Font is self-hosted **Inter** (`app/assets/fonts/inter/`, variable weight) — no
-  external font requests, works offline on a job site.
+- Font is self-hosted **Public Sans** (`app/assets/fonts/public-sans/`, variable weight) — no
+  external font requests, works offline on a job site. It replaced Inter in 2026-12; Atkinson
+  Hyperlegible Next was the runner-up (see DESIGN.md → Typography).
 - The original redesign shipped an "industrial slate + safety orange" palette first
   (primary `#EA580C`); it was retinted to navy + blue right after, on its own branch,
   precisely so the contrast/badge-variant work below didn't need re-checking per

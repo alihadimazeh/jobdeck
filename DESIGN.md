@@ -19,33 +19,33 @@ colors:
   status-error: "#B91C1C"
 typography:
   headline:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: "1.75rem"
   figure:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 800
     lineHeight: "2rem"
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: "1.25rem"
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1rem"
     letterSpacing: "0.025em"
   caption:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1rem"
@@ -131,7 +131,7 @@ hairline borders. Only things that float above the page cast a shadow.
 **Key Characteristics:**
 - Navy rail, white pages, off-white canvas: three tones carry the whole structure.
 - One blue action color; status colors appear only as soft badges and alerts.
-- Inter throughout, self-hosted so the app works offline on site.
+- Public Sans throughout, self-hosted so the app works offline on site.
 - Flat surfaces with 1px hairlines; shadow only on floating layers.
 - 44px minimum touch target on every button and menu item, including small ones.
 - Small uppercase labels over plain values for anything read like a form or record.
@@ -192,7 +192,20 @@ background, full-strength text), never as a solid fill or colored row.
 ## Typography
 
 **Display Font:** none; there is no display tier.
-**Body Font:** Inter (variable, 100–900, self-hosted), with `ui-sans-serif, system-ui` fallback.
+**Body Font:** Public Sans (variable, 100–900, self-hosted from the official USWDS release), with
+`ui-sans-serif, system-ui` fallback.
+
+**Why Public Sans (chosen 2026-12, replacing Inter):** Inter is the most common UI face on the web,
+so it made Jobdeck look like every other web app. Public Sans is the US government design system's
+face: plain and trustworthy, like a clipboard, with near-identical metrics to Inter, so layouts
+didn't move. It also has tabular figures with an ordinary zero for money columns.
+
+**Runner-up: Atkinson Hyperlegible Next.** The Braille Institute's face, the most legible of the
+candidates at small sizes (I/l/1, O/0 and rn/m can't be mistaken), which suits a phone read in
+sunlight on site. It lost on two points: its tabular figures use a slashed zero, so every
+lined-up price, count and date would read "$24,ØØØ.ØØ", and it runs slightly wider than Inter.
+Revisit it first if legibility on site becomes the bigger concern. Also compared: Overpass
+(road-sign lettering, a little mechanical at 12–14px) and Source Sans 3 (smaller at the same size).
 
 **Character:** One workhorse sans at small sizes. Hierarchy comes from weight and the uppercase
 label style, not from big type. It reads like a well-kept form.
@@ -424,7 +437,7 @@ moves focus to a neighbor. Line items below follow the same row pattern.
 - **Don't** add shadows to cards, tables, the rail, or the top bar; shadows are for toasts and
   popovers only.
 - **Don't** use status colors for anything but status, errors, and destructive actions.
-- **Don't** add web fonts or any external font request; Inter is self-hosted for offline use.
+- **Don't** add web fonts or any external font request; Public Sans is self-hosted for offline use.
 - **Don't** use the native `required` attribute on form fields.
 - **Don't** size type above the page headline (1.25rem) except stat figures.
 - **Don't** use placeholders as labels.
