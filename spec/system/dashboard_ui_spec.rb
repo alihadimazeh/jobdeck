@@ -101,6 +101,7 @@ RSpec.describe "Dashboard UI (Step 14)", type: :system do
 
     visit root_path
     find("button[aria-label='Reschedule follow-up for #{lead.customer.full_name}']").click
+    expect(page).to have_field("Next follow-up", visible: true)
     click_button "Reschedule"
 
     expect(page).to have_content("No overdue follow-ups.")
