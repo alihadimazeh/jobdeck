@@ -12,8 +12,9 @@
     </nav>
   <% end %>
   <div class="flex items-center justify-between gap-4">
-    <%# One line on purpose: with no title_meta the H1 renders exactly as it always has. %>
-    <h1 class="text-xl font-semibold text-base-content"><%= title %><% if local_assigns[:title_meta].present? %> <span class="ml-2 font-normal text-base-content/70"><%= title_meta %></span><% end %></h1>
+    <%# One line on purpose: with no title_meta the H1 renders exactly as it always has. The aside
+        has no left margin on phones, where it usually wraps and would sit indented under the title. %>
+    <h1 class="text-xl font-semibold text-base-content"><%= title %><% if local_assigns[:title_meta].present? %> <span class="sm:ml-2 font-normal text-base-content/70"><%= title_meta %></span><% end %></h1>
     <% if local_assigns[:actions].present? %>
       <div class="flex items-center gap-2"><%= actions %></div>
     <% elsif local_assigns[:action].present? %>

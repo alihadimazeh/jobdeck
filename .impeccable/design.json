@@ -397,6 +397,11 @@
         "name": "The Today-Sheet Rule",
         "body": "The dashboard is titled Today with the date and reads in the order the day runs: follow-ups due today, overdue follow-ups, active jobs, money waiting on payment, work not yet billed. No stat strip; each card header carries its own count or labeled total, every right-hand value is labeled, and every View all opens the list pre-filtered to that card.",
         "section": "components"
+      },
+      {
+        "name": "The Next-Step Rule",
+        "body": "A record page with a lifecycle puts its stage and its one next action above every other section, and that action is the page's only Job Blue fill.",
+        "section": "components"
       }
     ],
     "dos": [

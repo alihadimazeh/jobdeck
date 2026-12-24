@@ -25,14 +25,14 @@ RSpec.describe "Related-record preview rows", type: :request do
     expect(row(response.body, lead).text).to include("Oct")
   end
 
-  it "renders a lead's related job via the shared partial, compact" do
+  it "links a lead's related job from its Details card, with no row actions" do
     lead = create(:lead, customer: customer)
     job  = create(:job, :from_lead, lead: lead, customer: customer)
     get lead_path(lead)
 
-    tr = row(response.body, job)
-    expect(tr.css("td").size).to eq(3)
-    expect(tr.at_css("[popovertarget]")).to be_nil
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.at_css("aside a[href='#{job_path(job)}']")).to be_present
+    expect(doc.at_css("[popovertarget='row-actions-#{ActionView::RecordIdentifier.dom_id(job)}']")).to be_nil
   end
 
   it "keeps the full row (customer column + actions) on the index pages" do

@@ -1,12 +1,16 @@
-<%# locals: notable:, activity_note: nil %>
+<%# locals: notable:, activity_note: nil, compact: false
+    compact: (the lead page) a one-line note box that grows as you type, with Author/Pinned shown
+    once it has focus or text, and a ghost submit, so the history sits right under it and the
+    page keeps one Job Blue button. It renders fully open when the note failed validation. %>
 <%= render "shared/card", { title: "Activity", padded: false } do %>
   <% if policy(ActivityNote).create? %>
-    <div class="p-6 border-b border-base-300">
+    <div class="<%= local_assigns[:compact] ? "px-6 py-4" : "p-6" %> border-b border-base-300">
       <%# ActivityNote.new(notable: notable), not notable.activity_notes.build - the latter
           adds the unsaved record to the association's cached target, which makes the
           .any? check below (and any other later access to notable.activity_notes without
           an explicit .order) incorrectly report true for a record that was never saved. %>
-      <%= render "activity_notes/form", notable: notable, activity_note: activity_note || ActivityNote.new(notable: notable) %>
+      <%= render "activity_notes/form", notable: notable, activity_note: activity_note || ActivityNote.new(notable: notable),
+            compact: local_assigns.fetch(:compact, false) %>
     </div>
   <% end %>
   <div class="px-6 pb-2">

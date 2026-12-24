@@ -26,6 +26,20 @@ module ApplicationHelper
     date ? date.strftime("%b %d, %Y") : fallback
   end
 
+  # A date as a person says it relative to today: "Today", "Tomorrow", "Yesterday", else "Dec 14",
+  # with the year only when it isn't this year ("Jan 5, 2027"). Uses the business's day
+  # (Date.current, see config.time_zone).
+  def relative_day(date, fallback = "—")
+    return fallback unless date
+
+    case (date - Date.current).to_i
+    when 0 then "Today"
+    when 1 then "Tomorrow"
+    when -1 then "Yesterday"
+    else date.year == Date.current.year ? l(date, format: "%b %-d") : l(date, format: "%b %-d, %Y")
+    end
+  end
+
   def format_currency(amount, fallback = "—")
     amount ? number_to_currency(amount) : fallback
   end

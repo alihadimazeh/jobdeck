@@ -373,6 +373,37 @@ day runs: follow-ups due today, overdue follow-ups, active jobs, money waiting o
 not yet billed. No stat strip; each card header carries its own count or labeled total, every
 right-hand value is labeled, and every View all opens the list pre-filtered to that card.
 
+### Lead page
+A record that answers "where is this lead and what do I do now" before anything else. One summary
+card on top, then two columns from `lg`: the work (Quotes, then Activity) on the left, reference
+(Customer, Details, Documents) in a 22.5rem right column; one column below `lg`, work first. The
+customer's name sits muted in the H1.
+- **Stage track:** New → Contacted → Quoted → Converted, or Lost as the last step, as an ordered
+  list with `aria-current="step"`. The current step is a 12px dot plus its status badge, so a stage
+  reads in its status color; the dot is Job Blue while the lead is open and neutral once it's
+  lost. Passed steps are muted ticks joined by a darker hairline; later steps are hollow rings. A
+  lost lead ticks only the steps its record proves (any quote means it reached Quoted). On a phone
+  only the current and next steps keep their labels.
+- **Next step:** a heading and one muted sentence that change with the status (make first
+  contact; measure and quote; waiting on the customer, naming the open quote and its total; job
+  started; closed as lost), with at most one Job Blue button on the right: Call (new), New quote
+  (contacted, or quoted with nothing still open), Open QUO-… (quoted), Open job (converted). An
+  open lead whose follow-up is due or late leads the sentence with it in medium weight ("Follow-up
+  8 days late."). Secondary actions are ghost buttons with a Job Blue icon and a dark label; on a
+  phone the primary goes full width. Reschedule opens the dashboard's popover and re-renders the
+  card in place.
+- **Fact strip:** Follow-up, Estimated value, Source, Assigned to, in hairline-divided cells (four
+  across from `lg`, 2×2 below). Follow-up reads as a relative day ("Today" in medium weight, "Dec 1"
+  plus a Caution Amber "N days late" badge), and "Not needed" once the lead is closed.
+- **Quotes** use the preview-row list: number over "Issued Dec 3 · 183 sq ft", status badge and
+  total on the right.
+- **Compact Activity and Documents:** a one-row note box that grows as you type (Author and
+  Pinned appear once it has focus or text), and the upload form folded behind a ghost "Add
+  file". Both submit with ghost buttons, so the Next step stays the page's only Job Blue fill.
+
+**The Next-Step Rule.** A record page with a lifecycle puts its stage and its one next action
+above every other section, and that action is the page's only Job Blue fill.
+
 ### Inputs / Fields
 - **Style:** white field, 1px border of Ink at 20%, 6px radius, 40px tall, 12px horizontal
   padding, 14px text.

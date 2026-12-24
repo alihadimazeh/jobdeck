@@ -8,73 +8,70 @@
 
 <%= render partial: "shared/page_header", locals: {
       title: @lead.title,
+      title_meta: @lead.customer.full_name,
       breadcrumbs: [ [ "Leads", leads_path ] ],
       actions: actions
     } %>
 
-<%# Lead details %>
-<div class="mb-6">
-  <%= render "shared/card" do %>
-    <%= render partial: "shared/detail_list", locals: { items: [
-          [ "Customer", link_to(@lead.customer.full_name, @lead.customer, class: "hover:text-primary") ],
-          [ "Status", status_badge(@lead) ],
-          [ "Job Type", @lead.job_type&.titleize ],
-          [ "Source", @lead.source&.titleize ],
-          [ "Estimated Value", format_currency(@lead.estimated_value) ],
-          [ "Assigned To", @lead.assigned_to ],
-          [ "Follow-up Date", format_date(@lead.follow_up_date) ]
-        ] } %>
-    <% if @lead.description.present? %>
-      <div class="mt-4 pt-4 border-t border-base-300">
-        <p class="text-xs font-semibold uppercase tracking-wide text-base-content/70 mb-1">Description</p>
-        <p class="text-sm text-base-content"><%= @lead.description %></p>
+<%# Where the lead stands and what to do next, read first. See leads/_summary. %>
+<%= render "leads/summary", lead: @lead %>
+
+<%# The work (quotes, then the activity log) on the left; reference (who the customer is, the
+    rest of the lead's details, files) in a narrower right column. One column below lg, work
+    first: the Next step above already carries the call button for a phone on site. %>
+<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22.5rem] items-start gap-6 mt-6">
+  <div class="flex flex-col gap-6 min-w-0">
+    <% quote_actions = capture do %>
+      <% if policy(Quote).create? %>
+        <%= link_to "New quote", new_lead_quote_path(@lead), class: "btn btn-ghost btn-sm text-primary" %>
+      <% end %>
+    <% end %>
+    <% quotes = @lead.quotes.includes(:rooms).order(created_at: :desc) %>
+    <%= render "shared/card", { title: "Quotes", count: quotes.size, actions: quote_actions, padded: false } do %>
+      <% if quotes.any? %>
+        <ul class="divide-y divide-base-300 text-sm">
+          <% quotes.each do |quote| %>
+            <% area = quote.total_area %>
+            <%= render "dashboard/preview_row", path: quote, title: quote.quote_number,
+                  subtitle: [ (quote.issued_date ? "Issued #{relative_day(quote.issued_date)}" : "Created #{relative_day(quote.created_at.to_date)}"),
+                              ("#{number_with_delimiter(area.round)} sq ft" if area.to_f.positive?) ].compact.join(" · "),
+                  aside: safe_join([ status_badge(quote), " ", tag.span(format_currency(quote.total), class: "font-medium text-base-content") ]) %>
+          <% end %>
+        </ul>
+      <% else %>
+        <%= render partial: "shared/empty_state", locals: {
+              title: "No quotes yet.",
+              message: "Measure the rooms and build a quote; it shows up here." } %>
+      <% end %>
+    <% end %>
+
+    <%= render "activity_notes/section", notable: @lead, activity_note: @activity_note, compact: true %>
+  </div>
+
+  <aside class="flex flex-col gap-6 min-w-0" aria-label="Customer and lead details">
+    <% customer = @lead.customer %>
+    <%= render "shared/card", { title: "Customer" } do %>
+      <div class="flex flex-col gap-1 text-sm">
+        <%= link_to customer.full_name, customer, class: "font-medium text-base-content hover:text-primary w-fit" %>
+        <%= link_to customer.phone, "tel:#{customer.phone.to_s.gsub(/[^\d+]/, "")}", class: "text-base-content/70 hover:text-primary w-fit" %>
+        <% if customer.email.present? %>
+          <%= mail_to customer.email, class: "text-base-content/70 hover:text-primary w-fit break-all" %>
+        <% end %>
+        <% address = format_address(**customer.attributes.symbolize_keys.slice(:address_line_1, :address_line_2, :city, :province, :postal_code)) %>
+        <% if address %>
+          <address class="not-italic text-base-content/70 mt-2"><%= address %></address>
+        <% end %>
       </div>
     <% end %>
-  <% end %>
-</div>
 
-<%# Related job %>
-<% if @lead.job.present? %>
-  <div class="mb-6">
-    <%= render "shared/card", { title: "Job", padded: false } do %>
-      <%= render "shared/table", { columns: [ "Title", "Status", "Start Date" ] } do %>
-        <%= render "jobs/job", job: @lead.job, show_customer: false, show_actions: false %>
-      <% end %>
+    <%= render "shared/card", { title: "Details" } do %>
+      <%= render partial: "shared/detail_list", locals: { columns: 1, items: [
+            [ "Job type", @lead.job_type&.humanize ],
+            ([ "Job", safe_join([ link_to(@lead.job.title, @lead.job, class: "hover:text-primary"), " ", status_badge(@lead.job) ]) ] if @lead.job),
+            [ "Description", (simple_format(@lead.description, class: "text-sm") if @lead.description.present?) ]
+          ].compact } %>
     <% end %>
-  </div>
-<% end %>
 
-<%# Quotes %>
-<% quote_actions = capture do %>
-  <% if policy(Quote).create? %>
-    <%= link_to "Create Quote", new_lead_quote_path(@lead), class: "btn btn-ghost btn-sm text-primary" %>
-  <% end %>
-<% end %>
-
-<%= render "shared/card", { title: "Quotes", actions: quote_actions, padded: false } do %>
-  <%= render "shared/table", { columns: [ "Quote #", "Status", "Total" ] } do %>
-    <% if @lead.quotes.any? %>
-      <% @lead.quotes.order(created_at: :desc).each do |quote| %>
-        <tr class="hover">
-          <td class="font-medium text-base-content">
-            <%= link_to quote.quote_number, quote, class: "hover:text-primary" %>
-          </td>
-          <td><%= status_badge(quote) %></td>
-          <td class="text-base-content/70"><%= format_currency(quote.total) %></td>
-        </tr>
-      <% end %>
-    <% else %>
-      <%= render partial: "shared/empty_state", locals: { title: "No quotes yet.", colspan: 3 } %>
-    <% end %>
-  <% end %>
-<% end %>
-
-<%# Activity notes %>
-<div class="mt-6">
-  <%= render "activity_notes/section", notable: @lead, activity_note: @activity_note %>
-</div>
-
-<%# Documents %>
-<div class="mt-6">
-  <%= render "documents/section", documentable: @lead, document: @document %>
+    <%= render "documents/section", documentable: @lead, document: @document, compact: true %>
+  </aside>
 </div>

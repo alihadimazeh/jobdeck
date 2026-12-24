@@ -20,6 +20,16 @@ RSpec.describe "Rescheduling a follow-up from the dashboard", type: :request do
       expect(other.reload.follow_up_date).to eq(Date.current)
     end
 
+    it "re-renders the lead page's summary card with the new date" do
+      lead = create(:lead, follow_up_date: Date.current - 2, status: :contacted)
+
+      patch reschedule_lead_path(lead), params: { follow_up_date: (Date.current + 1).iso8601 }, headers: stream
+
+      expect(response.body).to include(%(action="replace" target="#{ActionView::RecordIdentifier.dom_id(lead, :summary)}"))
+      expect(response.body).to include("Tomorrow")
+      expect(response.body).not_to include("days late")
+    end
+
     it "swaps in the empty state when the card's last row goes" do
       lead = create(:lead, follow_up_date: Date.current - 4, status: :contacted)
       Lead.where.not(id: lead.id).update_all(follow_up_date: nil)

@@ -1,19 +1,21 @@
-<%# locals: (lead:) -%>
-<%# A 44px reschedule icon button beside a dashboard follow-up row, opening a popover (Popover
-    API, no JS - same mechanism as shared/_row_actions) with one date field. Submits to
-    leads#reschedule, which answers with a Turbo Stream that drops the row from its card. -%>
+<%# locals: (lead:, label: nil) -%>
+<%# A 44px reschedule button opening a popover (Popover API, no JS - same mechanism as
+    shared/_row_actions) with one date field. Submits to leads#reschedule, which answers with a
+    Turbo Stream: on the dashboard it drops the row from its card, on the lead page it re-renders
+    the lead's summary. Icon-only beside a dashboard row; pass label: for a text button. -%>
 <% anchor = "--reschedule-#{dom_id(lead)}" %>
 <% popover_id = "reschedule-#{dom_id(lead)}" %>
 <% field_id = "#{popover_id}-date" %>
 <% error_id = dom_id(lead, :reschedule_error) %>
 <button type="button"
-        class="btn btn-ghost btn-square size-11 text-primary"
+        class="btn btn-ghost <%= label ? "btn-sm" : "btn-square size-11 text-primary" %>"
         popovertarget="<%= popover_id %>"
         style="anchor-name:<%= anchor %>"
-        aria-label="Reschedule follow-up for <%= lead.customer.full_name %>">
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+        <% unless label %>aria-label="Reschedule follow-up for <%= lead.customer.full_name %>"<% end %>>
+  <svg xmlns="http://www.w3.org/2000/svg" class="<%= label ? "w-4 h-4 text-primary" : "w-5 h-5" %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
   </svg>
+  <%= label %>
 </button>
 
 <div popover

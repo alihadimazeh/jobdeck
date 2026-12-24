@@ -135,12 +135,15 @@ concepts: `active`/`inactive` is a manual, staff-chosen label with no behavioral
 ## UX / Workflow Notes
 
 - **Lead + Customer creation on one form** was the original intent (a separate customer-creation step adds friction during a quick walk-in or phone inquiry) but was **never built** — `leads/_form.html.erb` only offers a `customer_id` select of existing customers. Listed in TODO.md under "Needs a product decision" (build it or drop it).
-- **Quotes live on the Lead show page** — there's a "Create Quote" button that opens the quote form, and the page lists all of the lead's quotes. A lead can have several (revisions, or split scopes), but only one can be `accepted`.
+- **Quotes live on the Lead show page** — a "New quote" button opens the quote form, and the page lists all of the lead's quotes. A lead can have several (revisions, or split scopes), but only one can be `accepted`.
+- **Lead show page = stage track + Next step** (`leads/_summary`, `leads/_stage_track`): the top card shows where the lead is (New → Contacted → Quoted → Converted/Lost) and one status-driven next action (call / new quote / open the open quote / open the job). Its Reschedule reuses the dashboard popover; `leads/reschedule.turbo_stream.erb` replaces the summary card, a no-op on the dashboard. Layout rules: DESIGN.md → "Lead page".
 - **Estimation tool on the Quote form** — a Stimulus-powered room calculator where you enter room name + dimensions. It sums sq footage across all rooms and auto-populates labor and material line items (based on rates you enter). Line items remain fully editable after the tool runs.
 - **Quote → Job conversion** is triggered from the Quote show page ("Accept Quote" button).
 - **ActivityNotes and Documents** use shared partials (`activity_notes/_section.html.erb`,
   `documents/_section.html.erb`) on the Customer, Lead, Job, and Order show pages; only the
-  polymorphic target (`notable:`/`documentable:`) changes.
+  polymorphic target (`notable:`/`documentable:`) changes. The Lead page passes `compact: true`
+  (one-line note box, upload form folded behind "Add file", ghost submits); both open fully when
+  the record has errors, so `RendersParentShow` still shows what was typed.
 - Dashboard should surface: leads needing follow-up, active jobs, and unpaid/outstanding orders.
 
 ---
@@ -209,7 +212,7 @@ and a portfolio piece that demonstrates RBAC done properly.
   the parent record's own policy — e.g. `sales` can still log a note on a Job despite being
   read-only on Jobs otherwise. No per-user ownership yet (`author`/`uploaded_by` are free text),
   so this can't be narrowed to "your own notes."
-- **Role-based views** — nav, action buttons (Edit/Delete/"Accept Quote"/"New X"/"Create Quote"),
+- **Role-based views** — nav, action buttons (Edit/Delete/"Accept Quote"/"New X"/"New quote"),
   and the ActivityNote/Document "add" forms show/hide via `policy(record).action?` in views (a
   class-level `policy(Model).create?` where there's no instance yet). No ad-hoc role checks. Nav
   itself needs no gating — every role has `index?`/`show?` on Customer/Lead/Job.
