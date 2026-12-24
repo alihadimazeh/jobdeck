@@ -270,6 +270,39 @@ the stock `public/` error pages onto the theme, audit the quote estimation edito
 unused `accent` token. Any token or component change re-runs `/impeccable document` in the same PR
 so DESIGN.md stays in sync with `application.css`.
 
+## Planned: Agent API (Phase 8)
+
+AI agents get a versioned JSON API and an MCP server, so they can work in Jobdeck as a real user.
+Planned 2026-12-22 during a review of the front-end architecture: agent access is backend work,
+so it doesn't depend on which view layer the app uses. The work list is in
+[`TODO.md`](TODO.md) → "Phase 8 — Agent API". The decisions behind it:
+
+- **An agent acts as a user, never as a superuser.** Each request carries a per-user API token,
+  and the API runs `authorize` / `policy_scope` like the HTML controllers, so an agent acting for
+  a `sales` user has exactly `sales` permissions. No agent-only roles or policy branches; a
+  viewer's token is read-only automatically.
+- **Tokens open the API and MCP only, never the HTML app.** They're stored as a digest, shown
+  once, and revocable. The cookie session stays the only way into the HTML app.
+- **`Current.user` is delegated to `Current.session`,** so token auth can't assign it. Add a
+  `Current.api_token` attribute and resolve `user` from whichever of the two is set, so Pundit
+  (`current_user` → `Current.user`) and attribution see the same user.
+- **Its own namespace, not the scaffold JSON.** The API lives under `Api::V1`, on a base controller
+  that inherits `ActionController::API`. The scaffold `format.json` branches and jbuilder views
+  get deleted (TODO R11): they only work with a browser session and are shaped around pages.
+- **Tools are shaped around tasks, not screens**: today's follow-ups, logging a note,
+  rescheduling a follow-up, drafting a quote from rooms, orders waiting on payment. They reuse
+  the scopes the dashboard uses (`Lead.follow_up_due_today`, `Order.awaiting_payment`, …), and
+  their names and descriptions speak the trade (PRODUCT.md → "Speak the trade").
+- **The MCP server uses the official Ruby SDK (`mcp` gem)** over Streamable HTTP inside the Rails
+  app. Its tools call the same code as the API endpoints, not the API over HTTP. OAuth comes only
+  if a hosted agent needs it.
+- **Attribution comes first.** The `assigned_to`/`author`/`uploaded_by` → `user_id` migration
+  (TODO.md "Next up") lands before any write tool, and each API change records its token, so it's
+  always clear what an agent did and for whom.
+- **Drafting a quote needs the estimator on the server.** Rooms only become labor and material
+  line items in `quote_form_controller.js#populateLineItems`; the server just recalculates
+  totals, so a quote-drafting tool needs that rule in Ruby.
+
 ---
 
 ## Design System
