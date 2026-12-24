@@ -11,7 +11,8 @@ traces CLAUDE.md links to.
 - [ ] **Migrate `assigned_to` / `author` / `uploaded_by` free text to `user_id` references.**
       Touches Lead, Job, ActivityNote, and Document forms and views. Unblocked since roles and
       Pundit shipped (PRs #92/#93). It's also what would let ActivityNote/Document permissions
-      narrow to "your own" notes; today any non-viewer role can edit any of them.
+      narrow to "your own" notes; today any non-viewer role can edit any of them. The agent API
+      (Phase 8) waits on it, so every change an agent makes is attributable to a user.
 
 ## Review findings (2026-11-15)
 
@@ -78,8 +79,9 @@ into one or two small PRs whenever convenient.
 
 - [ ] **R11 — Dead JSON branches.** `POST /customers.json` raises `ActionView::MissingTemplate`
       (reproduced); the same scaffold `format.json` branches exist for orders, activity notes
-      and documents with no templates. Delete the branches, and the leads/jobs/quotes jbuilder
-      views too if no API is planned.
+      and documents with no templates. Delete the branches and the leads/jobs/quotes jbuilder
+      views. The agent API (Phase 8) won't reuse them: they only work with a browser session,
+      and it gets its own `Api::V1` controllers and views.
 - [ ] **R12 — `bin/ci` doesn't run RSpec.** `config/ci.rb` runs only `bin/rails test`, so the
       local CI command skips the whole RSpec suite. GitHub Actions runs both. Add a
       `bundle exec rspec` step.
@@ -141,6 +143,38 @@ in the same PR so DESIGN.md stays in sync with `application.css`.
       `overused-font` on Inter is deliberate (self-hosted for offline use), and every hit in
       `app/assets/builds/tailwind.css` is compiled daisyUI output. Use `/impeccable hooks
       ignore-rule` / `ignore-file`.
+
+## Phase 8 — Agent API (JSON API + MCP server)
+
+Let AI agents work in Jobdeck the way staff do: through a versioned JSON API and an MCP server,
+acting as a real user and limited by that user's Pundit permissions. Planned 2026-12-22; the
+design is in CLAUDE.md → "Planned: Agent API (Phase 8)". One branch + PR per item, off
+`origin/main`, each with request specs per role. Starts after the `user_id` migration in
+"Next up", so every change an agent makes is attributable.
+
+- [ ] **P8.1** — API tokens. An `ApiToken` model (`belongs_to :user`, a name, a digest of the
+      token, `last_used_at`, optional `expires_at`): show the raw token once, store only the
+      digest, and allow revoking it. An `Api::V1::BaseController` on `ActionController::API`
+      reads `Authorization: Bearer` (no cookie session, no CSRF) and is `rate_limit`ed.
+      `Current.user` is delegated to `Current.session`, so add `Current.api_token` and resolve
+      the user from whichever one is set; Pundit then works unchanged through `current_user`.
+      Open: does each user create their own tokens, or does an admin issue them?
+- [ ] **P8.2** — Read endpoints for what the dashboard shows and what an agent needs to look
+      up: follow-ups due today and overdue (`Lead.follow_up_due_today` / `follow_up_overdue`),
+      active jobs (`Job.active_status.by_urgency`), orders waiting on payment and not yet billed
+      (`Order.awaiting_payment` / `to_bill`), plus show and search for customers, leads,
+      quotes, jobs and orders. `policy_scope` on every list, `authorize` on every record.
+      Render with jbuilder (already in the Gemfile) under `app/views/api/v1/`.
+- [ ] **P8.3** — Task-shaped writes: log an activity note on a customer, lead, job or order;
+      reschedule a lead's follow-up; create a lead; draft a quote from rooms and rates. The
+      quote draft needs the estimator on the server: rooms only become labor and material line
+      items in `quote_form_controller.js#populateLineItems`, and the server just recalculates
+      totals. Record which token made each change. Open: allow deletes and quote acceptance?
+      Suggest not in v1, since they destroy records or create a job and order (see R10).
+- [ ] **P8.4** — MCP server on the official Ruby SDK (`mcp` gem), over Streamable HTTP inside
+      the Rails app and authenticated with the same tokens. Each tool calls the same code as its
+      P8.2/P8.3 endpoint, not the API over HTTP. Name and describe tools in trade terms
+      (PRODUCT.md → "Speak the trade"). Add OAuth only if a hosted agent needs it.
 
 ## Needs a product decision
 
