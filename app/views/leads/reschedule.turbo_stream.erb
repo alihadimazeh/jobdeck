@@ -11,3 +11,8 @@
     <%= turbo_stream.update "overdue_rows", partial: "dashboard/overdue_empty" if @overdue_count.zero? %>
   <% end %>
 <% end %>
+<%# On the lead page the summary card (stage track, Next step, follow-up) re-renders with the new
+    date; the replace also closes the popover. A no-op on the dashboard, which has no summary. %>
+<% if @date %>
+  <%= turbo_stream.replace dom_id(@lead, :summary), partial: "leads/summary", locals: { lead: @lead } %>
+<% end %>

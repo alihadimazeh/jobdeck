@@ -19,33 +19,33 @@ colors:
   status-error: "#B91C1C"
 typography:
   headline:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: "1.75rem"
   figure:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 800
     lineHeight: "2rem"
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: "1.25rem"
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1rem"
     letterSpacing: "0.025em"
   caption:
-    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1rem"
@@ -131,7 +131,7 @@ hairline borders. Only things that float above the page cast a shadow.
 **Key Characteristics:**
 - Navy rail, white pages, off-white canvas: three tones carry the whole structure.
 - One blue action color; status colors appear only as soft badges and alerts.
-- Inter throughout, self-hosted so the app works offline on site.
+- Public Sans throughout, self-hosted so the app works offline on site.
 - Flat surfaces with 1px hairlines; shadow only on floating layers.
 - 44px minimum touch target on every button and menu item, including small ones.
 - Small uppercase labels over plain values for anything read like a form or record.
@@ -192,7 +192,20 @@ background, full-strength text), never as a solid fill or colored row.
 ## Typography
 
 **Display Font:** none; there is no display tier.
-**Body Font:** Inter (variable, 100–900, self-hosted), with `ui-sans-serif, system-ui` fallback.
+**Body Font:** Public Sans (variable, 100–900, self-hosted from the official USWDS release), with
+`ui-sans-serif, system-ui` fallback.
+
+**Why Public Sans (chosen 2026-12, replacing Inter):** Inter is the most common UI face on the web,
+so it made Jobdeck look like every other web app. Public Sans is the US government design system's
+face: plain and trustworthy, like a clipboard, with near-identical metrics to Inter, so layouts
+didn't move. It also has tabular figures with an ordinary zero for money columns.
+
+**Runner-up: Atkinson Hyperlegible Next.** The Braille Institute's face, the most legible of the
+candidates at small sizes (I/l/1, O/0 and rn/m can't be mistaken), which suits a phone read in
+sunlight on site. It lost on two points: its tabular figures use a slashed zero, so every
+lined-up price, count and date would read "$24,ØØØ.ØØ", and it runs slightly wider than Inter.
+Revisit it first if legibility on site becomes the bigger concern. Also compared: Overpass
+(road-sign lettering, a little mechanical at 12–14px) and Source Sans 3 (smaller at the same size).
 
 **Character:** One workhorse sans at small sizes. Hierarchy comes from weight and the uppercase
 label style, not from big type. It reads like a well-kept form.
@@ -360,6 +373,37 @@ day runs: follow-ups due today, overdue follow-ups, active jobs, money waiting o
 not yet billed. No stat strip; each card header carries its own count or labeled total, every
 right-hand value is labeled, and every View all opens the list pre-filtered to that card.
 
+### Lead page
+A record that answers "where is this lead and what do I do now" before anything else. One summary
+card on top, then two columns from `lg`: the work (Quotes, then Activity) on the left, reference
+(Customer, Details, Documents) in a 22.5rem right column; one column below `lg`, work first. The
+customer's name sits muted in the H1.
+- **Stage track:** New → Contacted → Quoted → Converted, or Lost as the last step, as an ordered
+  list with `aria-current="step"`. The current step is a 12px dot plus its status badge, so a stage
+  reads in its status color; the dot is Job Blue while the lead is open and neutral once it's
+  lost. Passed steps are muted ticks joined by a darker hairline; later steps are hollow rings. A
+  lost lead ticks only the steps its record proves (any quote means it reached Quoted). On a phone
+  only the current and next steps keep their labels.
+- **Next step:** a heading and one muted sentence that change with the status (make first
+  contact; measure and quote; waiting on the customer, naming the open quote and its total; job
+  started; closed as lost), with at most one Job Blue button on the right: Call (new), New quote
+  (contacted, or quoted with nothing still open), Open QUO-… (quoted), Open job (converted). An
+  open lead whose follow-up is due or late leads the sentence with it in medium weight ("Follow-up
+  8 days late."). Secondary actions are ghost buttons with a Job Blue icon and a dark label; on a
+  phone the primary goes full width. Reschedule opens the dashboard's popover and re-renders the
+  card in place.
+- **Fact strip:** Follow-up, Estimated value, Source, Assigned to, in hairline-divided cells (four
+  across from `lg`, 2×2 below). Follow-up reads as a relative day ("Today" in medium weight, "Dec 1"
+  plus a Caution Amber "N days late" badge), and "Not needed" once the lead is closed.
+- **Quotes** use the preview-row list: number over "Issued Dec 3 · 183 sq ft", status badge and
+  total on the right.
+- **Compact Activity and Documents:** a one-row note box that grows as you type (Author and
+  Pinned appear once it has focus or text), and the upload form folded behind a ghost "Add
+  file". Both submit with ghost buttons, so the Next step stays the page's only Job Blue fill.
+
+**The Next-Step Rule.** A record page with a lifecycle puts its stage and its one next action
+above every other section, and that action is the page's only Job Blue fill.
+
 ### Inputs / Fields
 - **Style:** white field, 1px border of Ink at 20%, 6px radius, 40px tall, 12px horizontal
   padding, 14px text.
@@ -424,7 +468,7 @@ moves focus to a neighbor. Line items below follow the same row pattern.
 - **Don't** add shadows to cards, tables, the rail, or the top bar; shadows are for toasts and
   popovers only.
 - **Don't** use status colors for anything but status, errors, and destructive actions.
-- **Don't** add web fonts or any external font request; Inter is self-hosted for offline use.
+- **Don't** add web fonts or any external font request; Public Sans is self-hosted for offline use.
 - **Don't** use the native `required` attribute on form fields.
 - **Don't** size type above the page headline (1.25rem) except stat figures.
 - **Don't** use placeholders as labels.

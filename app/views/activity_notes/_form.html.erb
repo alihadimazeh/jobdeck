@@ -1,19 +1,26 @@
-<%# locals: notable:, activity_note: %>
+<%# locals: notable:, activity_note:, compact: false (see activity_notes/_section) %>
+<% compact = local_assigns.fetch(:compact, false) && activity_note.new_record? %>
+<% open_extras = activity_note.errors.any? %>
 <%= form_with model: activity_note,
       url: (activity_note.new_record? ? polymorphic_path([ notable, :activity_notes ]) : activity_note_path(activity_note)),
-      class: "space-y-3" do |form| %>
+      class: "space-y-3 #{"group" if compact}" do |form| %>
   <%= render partial: "shared/form_errors", locals: { model: activity_note } %>
 
-  <%= render partial: "shared/field", locals: { form: form, attr: :body, as: :textarea, label: "Note" } %>
-  <%= render partial: "shared/field", locals: { form: form, attr: :author, label: "Author" } %>
+  <%= render partial: "shared/field", locals: { form: form, attr: :body, as: :textarea, label: "Note",
+        options: (compact ? { rows: 1, placeholder: "Log a call, a site visit, a decision…",
+                              class: "w-full textarea min-h-11 field-sizing-content max-h-60 placeholder:text-base-content/70" } : {}) } %>
+  <%# Compact: hidden until the box has focus or text. group-focus-within keeps them open while
+      tabbing through them; the :placeholder-shown check keeps them open once something is typed. %>
+  <div class="space-y-3 <%= "hidden group-focus-within:block group-has-[textarea:not(:placeholder-shown)]:block" if compact && !open_extras %>">
+    <%= render partial: "shared/field", locals: { form: form, attr: :author, label: "Author" } %>
 
-  <label class="label cursor-pointer gap-2 w-fit">
-    <%= form.check_box :pinned, class: "checkbox checkbox-sm" %>
-    <span class="label-text">Pinned</span>
-  </label>
-
-  <div class="flex justify-end">
-    <%= form.submit activity_note.new_record? ? "Add Note" : "Save",
-          class: "btn btn-primary btn-sm", data: { turbo_submits_with: "Saving…" } %>
+    <div class="flex items-center justify-between gap-3">
+      <label class="label cursor-pointer gap-2 w-fit">
+        <%= form.check_box :pinned, class: "checkbox checkbox-sm" %>
+        <span class="label-text">Pinned</span>
+      </label>
+      <%= form.submit activity_note.new_record? ? "Add Note" : "Save",
+            class: "btn btn-sm #{compact ? "btn-ghost text-primary" : "btn-primary"}", data: { turbo_submits_with: "Saving…" } %>
+    </div>
   </div>
 <% end %>

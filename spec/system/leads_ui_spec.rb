@@ -13,11 +13,11 @@ RSpec.describe "Leads UI (Step 9 restyle)", type: :system do
     expect(page).to have_link("Edit", href: edit_lead_path(lead), visible: true)
   end
 
-  it "navigates to the quote form via the Quotes card's Create Quote action" do
+  it "navigates to the quote form via the New quote action" do
     lead = create(:lead)
     visit lead_path(lead)
 
-    click_link "Create Quote"
+    click_link "New quote", match: :first
     expect(page).to have_current_path(new_lead_quote_path(lead))
   end
 

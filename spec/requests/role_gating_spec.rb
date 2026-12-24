@@ -21,6 +21,25 @@ RSpec.describe "Role-based view gating", type: :request do
     end
   end
 
+  describe "Lead show" do
+    let(:lead) { create(:lead, status: :contacted, follow_up_date: Date.current) }
+
+    it "shows Create quote, New quote and Reschedule to sales" do
+      sign_in_as(create(:user, :sales))
+      get lead_path(lead)
+      expect(response.body).to include(new_lead_quote_path(lead))
+      expect(response.body).to include("popovertarget=\"reschedule-#{ActionView::RecordIdentifier.dom_id(lead)}\"")
+    end
+
+    it "hides quoting and rescheduling from viewer, but keeps the call link" do
+      sign_in_as(create(:user, :viewer))
+      get lead_path(lead)
+      expect(response.body).not_to include(new_lead_quote_path(lead))
+      expect(response.body).not_to include("popovertarget=\"reschedule-")
+      expect(response.body).to include("href=\"tel:")
+    end
+  end
+
   describe "Job show" do
     let(:job) { create(:job) }
 

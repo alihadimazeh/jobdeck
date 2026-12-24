@@ -17,10 +17,10 @@ RSpec.describe "layouts/mailer", type: :view do
     expect(html).to include("#0F172A") # neutral header
   end
 
-  it "uses an email-safe font stack, not the self-hosted Inter font" do
+  it "uses an email-safe font stack, not the self-hosted Public Sans font" do
     html = render_mailer("<p>Body</p>")
 
     expect(html).to include("Helvetica, Arial, sans-serif")
-    expect(html).not_to match(/font-family:[^;]*Inter/)
+    expect(html).not_to match(/font-family:[^;]*Public Sans/)
   end
 end

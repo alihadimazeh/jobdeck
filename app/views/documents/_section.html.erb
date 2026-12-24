@@ -1,12 +1,27 @@
-<%# locals: documentable:, document: nil %>
+<%# locals: documentable:, document: nil, compact: false
+    compact: (the lead page) the upload form folds behind an "Add file" button and submits with a
+    ghost button; it renders open when the upload failed validation. %>
+<% compact = local_assigns.fetch(:compact, false) %>
 <%= render "shared/card", { title: "Documents", padded: false } do %>
   <% if policy(Document).create? %>
-    <div class="p-6 border-b border-base-300">
-      <%# Document.new(documentable:), not documentable.documents.build - the latter would
-          pollute the association's cached target the same way it did for ActivityNote's
-          section partial (see that file's comment / TODO.md -> Bugs for the full story). %>
-      <%= render "documents/form", documentable: documentable, document: document || Document.new(documentable: documentable) %>
-    </div>
+    <% if compact %>
+      <details class="group/add px-6 py-3 border-b border-base-300" <%= "open" if document&.errors&.any? %>>
+        <summary class="btn btn-ghost btn-sm -ml-3 list-none [&::-webkit-details-marker]:hidden">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary transition-transform group-open/add:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+          Add file
+        </summary>
+        <div class="pt-3 pb-3">
+          <%= render "documents/form", documentable: documentable, document: document || Document.new(documentable: documentable), compact: true %>
+        </div>
+      </details>
+    <% else %>
+      <div class="p-6 border-b border-base-300">
+        <%# Document.new(documentable:), not documentable.documents.build - the latter would
+            pollute the association's cached target the same way it did for ActivityNote's
+            section partial (see that file's comment / TODO.md -> Bugs for the full story). %>
+        <%= render "documents/form", documentable: documentable, document: document || Document.new(documentable: documentable) %>
+      </div>
+    <% end %>
   <% end %>
   <div class="px-6 pb-2">
     <% if documentable.documents.any? %>

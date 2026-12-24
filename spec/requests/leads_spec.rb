@@ -185,14 +185,15 @@ RSpec.describe "Leads", type: :request do
       expect(response.body).to include("popovertarget=\"row-actions-lead_#{lead.id}\"")
     end
 
-    it "show: renders the detail list, description block, and (when present) the related Job and Quotes" do
+    it "show: renders the stage track, the details card, and (when present) the related Job and Quotes" do
       lead = create(:lead, customer: customer, description: "Wants the whole kitchen redone")
       job = create(:job, :from_lead, lead: lead, customer: customer)
       quote = create(:quote, lead: lead, customer: customer)
 
       get lead_path(lead)
 
-      expect(response.body).to include('<dt class="text-xs font-semibold uppercase tracking-wide text-base-content/70">Customer</dt>')
+      expect(response.body).to include('aria-label="Lead stage"')
+      expect(response.body).to include('<dt class="text-xs font-semibold uppercase tracking-wide text-base-content/70">Description</dt>')
       expect(response.body).to include("Wants the whole kitchen redone")
       expect(response.body).to include(job.title)
       expect(response.body).to include(quote.quote_number)
@@ -204,7 +205,7 @@ RSpec.describe "Leads", type: :request do
       get lead_path(lead)
 
       expect(response.body).to include("No quotes yet.")
-      expect(response.body).not_to include(">Job<")
+      expect(response.body).not_to include(">Job</dt>")
     end
 
     it "form: has a blank prompt on the Customer select and None on Job Type/Source" do

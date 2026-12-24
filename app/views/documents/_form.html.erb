@@ -1,4 +1,4 @@
-<%# locals: documentable:, document: %>
+<%# locals: documentable:, document:, compact: false (ghost submit; see documents/_section) %>
 <%= form_with model: document, url: polymorphic_path([ documentable, :documents ]), multipart: true, class: "space-y-3" do |form| %>
   <%= render partial: "shared/form_errors", locals: { model: document } %>
 
@@ -20,6 +20,6 @@
       } %>
 
   <div class="flex justify-end">
-    <%= form.submit "Add Document", class: "btn btn-primary btn-sm", data: { turbo_submits_with: "Uploading…" } %>
+    <%= form.submit "Add Document", class: "btn btn-sm #{local_assigns[:compact] ? "btn-ghost text-primary" : "btn-primary"}", data: { turbo_submits_with: "Uploading…" } %>
   </div>
 <% end %>

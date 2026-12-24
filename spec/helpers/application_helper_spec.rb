@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe ApplicationHelper, type: :helper do
+  include ActiveSupport::Testing::TimeHelpers
+
   describe "#format_date" do
     it "returns the em-dash fallback for nil" do
       expect(helper.format_date(nil)).to eq("—")
@@ -12,6 +14,28 @@ RSpec.describe ApplicationHelper, type: :helper do
 
     it "accepts a custom fallback" do
       expect(helper.format_date(nil, "n/a")).to eq("n/a")
+    end
+  end
+
+  describe "#relative_day" do
+    around { |ex| travel_to(Time.zone.local(2026, 12, 9, 10)) { ex.run } }
+
+    it "says today, tomorrow and yesterday in words" do
+      expect(helper.relative_day(Date.new(2026, 12, 9))).to eq("Today")
+      expect(helper.relative_day(Date.new(2026, 12, 10))).to eq("Tomorrow")
+      expect(helper.relative_day(Date.new(2026, 12, 8))).to eq("Yesterday")
+    end
+
+    it "drops the zero-padding and leaves the year off this year's dates" do
+      expect(helper.relative_day(Date.new(2026, 11, 3))).to eq("Nov 3")
+    end
+
+    it "adds the year when it isn't this year" do
+      expect(helper.relative_day(Date.new(2027, 1, 5))).to eq("Jan 5, 2027")
+    end
+
+    it "falls back to an em dash with no date" do
+      expect(helper.relative_day(nil)).to eq("—")
     end
   end
 
