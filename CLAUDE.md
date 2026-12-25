@@ -306,6 +306,49 @@ so it doesn't depend on which view layer the app uses. The work list is in
   line items in `quote_form_controller.js#populateLineItems`; the server just recalculates
   totals, so a quote-drafting tool needs that rule in Ruby.
 
+## Planned: Measurements and Work Orders (Phase 9)
+
+An estimator saves what they measured on site, and whoever builds the quote picks that measurement
+from a dropdown to fill it in. Installers then get their own login that shows only the work orders
+sent to them. Planned 2026-12-24, not started. The work list is in [`TODO.md`](TODO.md) → "Phase 9 —
+Measurements and Work Orders". The decisions behind it:
+
+**Measurements**
+
+- **One `Measurement` per site visit, on the Lead,** with many typed `MeasurementItem` areas
+  (`flooring: 0, drywall: 1, subfloor: 2`). It has to exist before the quote does; any quote on the
+  same lead can use it (`quotes.measurement_id`, nullable, validated to be the same lead's).
+- **`measured_by` is a real `User`,** not free text. `User` gets a nullable `name` and
+  `display_name` (name, else email), since a dropdown of emails is hard to read.
+- **All types share the same columns:** `name`, `length`, `width` (labelled "Height" for drywall),
+  `openings` (sq ft subtracted, drywall only), `remove_material` (blank = nothing to remove),
+  `install_material`, `area`, `notes`. Per-type differences live in one constant on
+  `MeasurementItem`. Framing comes later: it's measured in linear feet, so it also needs an optional
+  `width` and its own quantity rule.
+- **The fill-in rule is Ruby** (`Measurement#quote_line_items_attributes`), so the agent API can
+  reuse it. Areas are grouped by type and material into remove labor, install labor and material
+  lines, at $0. **Prices are typed on the quote;** a price list may come later.
+- **Only flooring areas become the quote's Rooms.** Drywall and subfloor would double-count the
+  floor in "Total area", which the rate tool uses.
+- **The quote gets a copy.** Editing or deleting a measurement never changes an existing quote
+  (measurement → quotes is `:nullify`; lead → measurements and measurement → items are `:destroy`).
+
+**Installers and work orders**
+
+- **Installers don't measure.** Admin, project manager and sales do (`MeasurementPolicy` follows
+  `QuotePolicy`). Work orders are for installing only, and belong to a Job.
+- **Adding `installer: 4` isn't safe until the policies are rewritten.** They say "everyone except
+  viewer" (`!user.viewer?`) and every read is `true`, so an installer would be able to edit customers
+  and quotes. Every policy and `Scope` must name the roles it allows first.
+- **The dashboard must send installers to their work orders,** because `user_not_authorized`
+  redirects to root and would loop.
+- **`WorkOrder`** has an installer, status (draft/sent/completed/cancelled), start date,
+  instructions and `sent_at`. Its items copy the accepted quote's measurement (or the quote's labor
+  lines when there is none) and **have no price columns**, so prices can't leak.
+- **Sending emails a link** (`deliver_later`). The installer signs in and sees it read-only, with the
+  site address and the customer's name and phone. Drafts and other installers' work orders stay
+  hidden, and the office marks it completed.
+
 ---
 
 ## Design System
