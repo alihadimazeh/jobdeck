@@ -40,6 +40,18 @@ module ApplicationHelper
     end
   end
 
+  # A tel: URL for a phone number typed however staff typed it. An extension ("ext. 12", "x12",
+  # "#12") is dialed after a pause (the comma) instead of being run into the number, which would
+  # ring a different line. nil when there's nothing to dial.
+  def tel_href(phone)
+    number, extension = phone.to_s.split(/\s*(?:extension|ext\.?|x|#)\s*(?=\d)/i, 2)
+    digits = number.to_s.gsub(/[^\d+]/, "")
+    return if digits.count("0-9").zero?
+
+    extension = extension.to_s.gsub(/\D/, "")
+    extension.empty? ? "tel:#{digits}" : "tel:#{digits},#{extension}"
+  end
+
   def format_currency(amount, fallback = "—")
     amount ? number_to_currency(amount) : fallback
   end

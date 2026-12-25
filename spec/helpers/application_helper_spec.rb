@@ -39,6 +39,26 @@ RSpec.describe ApplicationHelper, type: :helper do
     end
   end
 
+  describe "#tel_href" do
+    it "dials the digits, keeping a leading +" do
+      expect(helper.tel_href("613-555-5034")).to eq("tel:6135555034")
+      expect(helper.tel_href("+1 (613) 555-5034")).to eq("tel:+16135555034")
+    end
+
+    it "dials an extension after a pause instead of running it into the number" do
+      expect(helper.tel_href("613-555-5034 ext. 12")).to eq("tel:6135555034,12")
+      expect(helper.tel_href("613-555-5034 x12")).to eq("tel:6135555034,12")
+      expect(helper.tel_href("613-555-5034 Extension 204")).to eq("tel:6135555034,204")
+      expect(helper.tel_href("613-555-5034 #9")).to eq("tel:6135555034,9")
+    end
+
+    it "returns nil when there's nothing to dial" do
+      expect(helper.tel_href(nil)).to be_nil
+      expect(helper.tel_href("")).to be_nil
+      expect(helper.tel_href("call the office")).to be_nil
+    end
+  end
+
   describe "#format_currency" do
     it "returns the em-dash fallback for nil" do
       expect(helper.format_currency(nil)).to eq("—")
