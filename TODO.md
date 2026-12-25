@@ -176,6 +176,32 @@ design is in CLAUDE.md → "Planned: Agent API (Phase 8)". One branch + PR per i
       P8.2/P8.3 endpoint, not the API over HTTP. Name and describe tools in trade terms
       (PRODUCT.md → "Speak the trade"). Add OAuth only if a hosted agent needs it.
 
+## Phase 9 — Measurements and Work Orders
+
+Save site measurements (flooring, drywall, subfloor) on a lead, fill a quote in from one, then send
+installers price-free work orders. Planned 2026-12-24; the design is in CLAUDE.md → "Planned:
+Measurements and Work Orders (Phase 9)". One branch + PR per item, off `origin/main`, in this
+order. Starts after the lead page Next step PR (#160) merges, since both change the same files.
+
+- [ ] **P9.1** — Fix R4 (row indexes from `Date.now()`) in the quote and order form controllers.
+      Filling in several rows at once would hit it constantly.
+- [ ] **P9.2** — Measurements: the two tables, `users.name`, model, policy, controller (nested under
+      leads, `shallow: true`), phone-first form (+ Flooring / + Drywall / + Subfloor; a new row copies
+      the last row's materials), show page, "Measurements" card on the lead page, seeds.
+- [ ] **P9.3** — Fill a quote from a measurement: `quotes.measurement_id`, the dropdown (asks before
+      replacing filled-in rows), "Create quote" on the measurement page, and the lead's Next step
+      leading with "New measurement" until one exists.
+- [ ] **P9.4** — Installer role: rewrite every policy and scope to name its allowed roles, add
+      `installer: 4`, send installers from the dashboard to their work orders, trim their sidebar.
+      Add an installer case for every existing controller. Ship R5 (documents readable signed-out)
+      first.
+- [ ] **P9.5** — Work orders: create on a job (admin/project manager), items copied without prices,
+      Send / Send again by email link, "My work orders" for installers. Real delivery needs R6's
+      SMTP setup.
+
+Not included: price list, waste %, framing, feet-and-inches entry, PDF work orders, installer photos
+or sign-off, measurements taken on a job.
+
 ## Needs a product decision
 
 - [ ] **Top-level Quotes / Orders pages?** Both are only listed nested under a Lead/Job, so
