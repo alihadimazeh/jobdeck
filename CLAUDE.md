@@ -136,7 +136,7 @@ concepts: `active`/`inactive` is a manual, staff-chosen label with no behavioral
 
 - **Lead + Customer creation on one form** was the original intent (a separate customer-creation step adds friction during a quick walk-in or phone inquiry) but was **never built** — `leads/_form.html.erb` only offers a `customer_id` select of existing customers. Listed in TODO.md under "Needs a product decision" (build it or drop it).
 - **Quotes live on the Lead show page** — a "New quote" button opens the quote form, and the page lists all of the lead's quotes. A lead can have several (revisions, or split scopes), but only one can be `accepted`.
-- **Lead show page = stage track + Next step** (`leads/_summary`, `leads/_stage_track`): the top card shows where the lead is (New → Contacted → Quoted → Converted/Lost) and one status-driven next action (call / new quote / open the open quote / open the job). Its Reschedule reuses the dashboard popover; `leads/reschedule.turbo_stream.erb` replaces the summary card, a no-op on the dashboard. Layout rules: DESIGN.md → "Lead page".
+- **Lead show page = stage track + Next step** (`leads/_summary`, `leads/_stage_track`): the top card shows where the lead is (New → Contacted → Quoted → Converted/Lost) and one next action, read from the lead's job and quotes before its status (call / new quote / finish or open the open quote / open the job); someone who can't act on it (a viewer; sales on a job) gets a report of who it's waiting on, with no Job Blue fill. Its Reschedule reuses the dashboard popover; `leads/reschedule.turbo_stream.erb` replaces the summary card, a no-op on the dashboard. Layout rules: DESIGN.md → "Lead page".
 - **Estimation tool on the Quote form** — a Stimulus-powered room calculator where you enter room name + dimensions. It sums sq footage across all rooms and auto-populates labor and material line items (based on rates you enter). Line items remain fully editable after the tool runs.
 - **Quote → Job conversion** is triggered from the Quote show page ("Accept Quote" button).
 - **ActivityNotes and Documents** use shared partials (`activity_notes/_section.html.erb`,
@@ -369,9 +369,10 @@ latter doesn't support a block the same way. See `shared/_card.html.erb`'s own c
 
 ### Helpers (`app/helpers/application_helper.rb`)
 
-`status_badge(record)`, `format_date`, `format_currency`, `format_address`, `btn` (daisyUI
-button wrapper), `nav_link`/`nav_section_active?`/`SECTION_CONTROLLERS` (a nested
-resource, e.g. a Quote, still highlights its parent Leads/Jobs nav item).
+`status_badge(record)`, `format_date`, `format_currency`, `format_address`, `tel_href` (every
+`tel:` link goes through it; an extension is dialed after a pause), `btn` (daisyUI button
+wrapper), `nav_link`/`nav_section_active?`/`SECTION_CONTROLLERS` (a nested resource, e.g. a
+Quote, still highlights its parent Leads/Jobs nav item).
 
 ### Required fields (`field_required?` + `aria-required`)
 

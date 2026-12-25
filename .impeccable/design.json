@@ -400,7 +400,7 @@
       },
       {
         "name": "The Next-Step Rule",
-        "body": "A record page with a lifecycle puts its stage and its one next action above every other section, and that action is the page's only Job Blue fill.",
+        "body": "A record page with a lifecycle puts its stage and its one next action above every other section, and that action is the page's only Job Blue fill. The action is worked out from what the record holds, not its status field alone, and someone who can't take it sees a report with no fill.",
         "section": "components"
       }
     ],

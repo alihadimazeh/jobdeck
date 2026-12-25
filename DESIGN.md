@@ -384,14 +384,20 @@ customer's name sits muted in the H1.
   lost. Passed steps are muted ticks joined by a darker hairline; later steps are hollow rings. A
   lost lead ticks only the steps its record proves (any quote means it reached Quoted). On a phone
   only the current and next steps keep their labels.
-- **Next step:** a heading and one muted sentence that change with the status (make first
-  contact; measure and quote; waiting on the customer, naming the open quote and its total; job
-  started; closed as lost), with at most one Job Blue button on the right: Call (new), New quote
-  (contacted, or quoted with nothing still open), Open QUO-… (quoted), Open job (converted). An
-  open lead whose follow-up is due or late leads the sentence with it in medium weight ("Follow-up
-  8 days late."). Secondary actions are ghost buttons with a Job Blue icon and a dark label; on a
+- **Next step:** a heading and one muted sentence about what to do now, with at most one Job Blue
+  button on the right. It reads the record before the status, since nothing moves the status when
+  a quote is drafted or sent. The first match wins: lost ("Closed as lost", no button); a job ("Job
+  started", or the job's own status, with Open job); a draft quote ("Finish the quote", Open
+  QUO-…); a sent quote ("Waiting on" the customer, naming the quote, its total and when it went
+  out, with Open QUO-…, or Call once the follow-up is due or late); quotes but none open (New
+  quote); new (Call); otherwise "Measure and quote" (New quote). An open lead whose follow-up is
+  due or late leads the sentence with it in medium weight ("Follow-up 8 days late."). Every button
+  is an icon + label; secondary ones are ghost buttons with a Job Blue icon and a dark label. On a
   phone the primary goes full width. Reschedule opens the dashboard's popover and re-renders the
   card in place.
+- **Read-only users:** someone who can't take the step (a viewer; sales on a job) gets a report:
+  where things stand and who it's waiting on ("Mia R. is due to follow up."), no instruction and
+  no Job Blue fill. The record's link stays as a ghost button; Call and Reschedule don't show.
 - **Fact strip:** Follow-up, Estimated value, Source, Assigned to, in hairline-divided cells (four
   across from `lg`, 2×2 below). Follow-up reads as a relative day ("Today" in medium weight, "Dec 1"
   plus a Caution Amber "N days late" badge), and "Not needed" once the lead is closed.
@@ -402,7 +408,9 @@ customer's name sits muted in the H1.
   file". Both submit with ghost buttons, so the Next step stays the page's only Job Blue fill.
 
 **The Next-Step Rule.** A record page with a lifecycle puts its stage and its one next action
-above every other section, and that action is the page's only Job Blue fill.
+above every other section, and that action is the page's only Job Blue fill. The action is worked
+out from what the record holds, not its status field alone, and someone who can't take it sees a
+report with no fill.
 
 ### Inputs / Fields
 - **Style:** white field, 1px border of Ink at 20%, 6px radius, 40px tall, 12px horizontal

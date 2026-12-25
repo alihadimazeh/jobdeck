@@ -117,8 +117,6 @@ in the same PR so DESIGN.md stays in sync with `application.css`.
         DESIGN.md wants "today" / "tomorrow" / "Nov 3", year only when not current.
       - **P2 Money drill-down:** the money cards stop at 5 rows with no "View all" (tied to the
         top-level Orders decision below).
-      - **P3 Call links:** `tel:` appends an extension's digits to the number; dial with a
-        pause or drop the extension.
       - **P2 Same-titled jobs on phones:** the Jobs landing at 375px shows only title + Ends,
         so two "Kitchen Renovation — Mitchell Residence" rows can't be told apart. Add a muted
         second line (site or customer).

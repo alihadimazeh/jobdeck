@@ -34,6 +34,24 @@ RSpec.describe "Leads UI (Step 9 restyle)", type: :system do
     expect(overflow).to be false
   end
 
+  # The summary card measures itself: <main> scrolls on its own, so an overflowing card never
+  # shows up in the document-level width check above.
+  it "keeps the lead summary inside a 375px screen with very long names" do
+    customer = create(:customer, first_name: "Bartholomew-Alexandrina", last_name: "Wolfeschlegelsteinhausen")
+    lead = create(:lead, customer: customer, status: :quoted, follow_up_date: Date.current - 2,
+                         assigned_to: "Constantinopolitanischerdudelsackpfeifenmacher")
+    create(:quote, lead: lead, status: :sent, issued_date: Date.current - 5)
+
+    page.driver.browser.manage.window.resize_to(375, 900)
+    visit lead_path(lead)
+
+    expect(page).to have_content("Waiting on Bartholomew-Alexandrina Wolfeschlegelsteinhausen")
+    card = find("##{ActionView::RecordIdentifier.dom_id(lead, :summary)}")
+    expect(page.evaluate_script("arguments[0].scrollWidth <= arguments[0].clientWidth", card)).to be true
+    call = card.find("a.btn-primary[href^='tel:']")
+    expect(page.evaluate_script("arguments[0].getBoundingClientRect().right <= window.innerWidth", call)).to be true
+  end
+
   it "on a 360px phone, keeps the follow-up column on screen when arriving from a dashboard follow-up card" do
     create(:lead, title: "Condo hallway carpet tile", follow_up_date: 30.days.ago.to_date, status: :contacted)
     create(:lead, title: "Whole-house engineered hardwood install", follow_up_date: 120.days.ago.to_date, status: :contacted)
