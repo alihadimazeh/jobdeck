@@ -443,6 +443,8 @@ Lead/Job (see TODO.md → "Needs a product decision").
   you can skip).
 - View pattern: `search_form_for @q do |f| ... end`, then `@pagy.series_nav if @pagy.pages > 1`
   below the results.
+- **Text search uses `_i_cont`, never `_cont`:** here `_cont` is a case-sensitive `LIKE`, so
+  "kitchen" misses "Kitchen floor" (`spec/requests/search_ignores_case_spec.rb`).
 - **Pagy 43.x is a full rewrite** of the classic docs most tutorials show — there's no
   `Pagy::Backend`/`Pagy::Frontend`/`pagy_nav` helper in this version. `Pagy::Method` is included
   in `ApplicationController`; `pagy(collection)` returns `[pagy_instance, collection]`; the nav
