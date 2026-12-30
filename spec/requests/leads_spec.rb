@@ -7,7 +7,7 @@ RSpec.describe "Leads", type: :request do
     it "shows a no-match message with a Clear search link, not the first-run empty state" do
       create(:lead, customer: customer)
 
-      get leads_path, params: { q: { title_or_customer_first_name_or_customer_last_name_cont: "no-such-lead-zzz" } }
+      get leads_path, params: { q: { title_or_customer_first_name_or_customer_last_name_i_cont: "no-such-lead-zzz" } }
 
       expect(response.body).to include("No leads match your search.")
       expect(response.body).to include('href="' + leads_path + '"')
@@ -18,7 +18,7 @@ RSpec.describe "Leads", type: :request do
       # Rows can be left in the shared test DB by a Minitest run; clear for a true empty case.
       ActiveRecord::Base.connection.disable_referential_integrity { Lead.delete_all }
 
-      get leads_path, params: { q: { title_or_customer_first_name_or_customer_last_name_cont: "" } }
+      get leads_path, params: { q: { title_or_customer_first_name_or_customer_last_name_i_cont: "" } }
 
       expect(response.body).to include("No leads yet.")
       expect(response.body).not_to include("match your search")
@@ -35,7 +35,7 @@ RSpec.describe "Leads", type: :request do
       match    = create(:lead, customer: match_customer, title: "Kitchen retile")
       no_match = create(:lead, customer: customer, title: "Bathroom job")
 
-      get leads_path, params: { q: { title_or_customer_first_name_or_customer_last_name_cont: "Findme" } }
+      get leads_path, params: { q: { title_or_customer_first_name_or_customer_last_name_i_cont: "Findme" } }
 
       expect(response.body).to include(match.title)
       expect(response.body).not_to include(no_match.title)
@@ -70,7 +70,7 @@ RSpec.describe "Leads", type: :request do
       closed.each { |value| expect(carried).to include([ "q[status_not_in][]", value.to_s ]) }
 
       # What submitting that form with a search term sends.
-      get leads_path(q: filter.merge(title_or_customer_first_name_or_customer_last_name_cont: "Tile call"))
+      get leads_path(q: filter.merge(title_or_customer_first_name_or_customer_last_name_i_cont: "Tile call"))
 
       expect(response.body).to include(overdue.title, "Showing open leads with a follow-up overdue.")
       expect(response.body).not_to include(today.title)

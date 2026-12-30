@@ -5,7 +5,7 @@ RSpec.describe "Customers", type: :request do
     it "shows a no-match message with a Clear search link, not the first-run empty state" do
       create(:customer)
 
-      get customers_path, params: { q: { first_name_or_last_name_or_phone_or_email_cont: "no-such-customer-zzz" } }
+      get customers_path, params: { q: { first_name_or_last_name_or_phone_or_email_i_cont: "no-such-customer-zzz" } }
 
       expect(response.body).to include("No customers match your search.")
       expect(response.body).to include('href="' + customers_path + '"')
@@ -16,7 +16,7 @@ RSpec.describe "Customers", type: :request do
       # Rows can be left in the shared test DB by a Minitest run; clear for a true empty case.
       ActiveRecord::Base.connection.disable_referential_integrity { Customer.delete_all }
 
-      get customers_path, params: { q: { first_name_or_last_name_or_phone_or_email_cont: "" } }
+      get customers_path, params: { q: { first_name_or_last_name_or_phone_or_email_i_cont: "" } }
 
       expect(response.body).to include("No customers yet.")
       expect(response.body).not_to include("match your search")
@@ -42,7 +42,7 @@ RSpec.describe "Customers", type: :request do
       match     = create(:customer, first_name: "Zebra", last_name: "Findme")
       no_match  = create(:customer, first_name: "Other", last_name: "Person")
 
-      get customers_path, params: { q: { first_name_or_last_name_or_phone_or_email_cont: "Findme" } }
+      get customers_path, params: { q: { first_name_or_last_name_or_phone_or_email_i_cont: "Findme" } }
 
       expect(response.body).to include(match.full_name)
       expect(response.body).not_to include(no_match.full_name)

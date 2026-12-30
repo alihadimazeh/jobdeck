@@ -20,8 +20,8 @@
   <% sorts.each do |sort| %>
     <%= hidden_field_tag "q[s][]", sort, id: nil %>
   <% end %>
-  <%= f.label :title_or_customer_first_name_or_customer_last_name_cont, "Search jobs", class: "sr-only" %>
-  <%= f.search_field :title_or_customer_first_name_or_customer_last_name_cont,
+  <%= f.label :title_or_customer_first_name_or_customer_last_name_i_cont, "Search jobs", class: "sr-only" %>
+  <%= f.search_field :title_or_customer_first_name_or_customer_last_name_i_cont,
         class: "input input-sm w-full", placeholder: "Search jobs…" %>
   <%# Ransack's *_eq predicate needs the enum's integer value, not its label - see
       leads/index.html.erb for the bug this guards against. %>

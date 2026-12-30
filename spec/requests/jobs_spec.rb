@@ -31,7 +31,7 @@ RSpec.describe "Jobs", type: :request do
     it "shows a no-match message with a Clear search link, not the first-run empty state" do
       create(:job, customer: customer)
 
-      get jobs_path, params: { q: { title_or_customer_first_name_or_customer_last_name_cont: "no-such-job-zzz" } }
+      get jobs_path, params: { q: { title_or_customer_first_name_or_customer_last_name_i_cont: "no-such-job-zzz" } }
 
       expect(response.body).to include("No jobs match your search.")
       expect(response.body).to include('href="' + jobs_path + '"')
@@ -42,7 +42,7 @@ RSpec.describe "Jobs", type: :request do
       # Rows can be left in the shared test DB by a Minitest run; clear for a true empty case.
       ActiveRecord::Base.connection.disable_referential_integrity { Job.delete_all }
 
-      get jobs_path, params: { q: { title_or_customer_first_name_or_customer_last_name_cont: "" } }
+      get jobs_path, params: { q: { title_or_customer_first_name_or_customer_last_name_i_cont: "" } }
 
       expect(response.body).to include("No jobs yet.")
       expect(response.body).not_to include("match your search")
@@ -59,7 +59,7 @@ RSpec.describe "Jobs", type: :request do
       match    = create(:job, customer: match_customer, title: "Kitchen retile")
       no_match = create(:job, customer: customer, title: "Bathroom job")
 
-      get jobs_path, params: { q: { title_or_customer_first_name_or_customer_last_name_cont: "Findme" } }
+      get jobs_path, params: { q: { title_or_customer_first_name_or_customer_last_name_i_cont: "Findme" } }
 
       expect(response.body).to include(match.title)
       expect(response.body).not_to include(no_match.title)
