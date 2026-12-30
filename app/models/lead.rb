@@ -41,6 +41,7 @@ class Lead < ApplicationRecord
       job.orders.create!(
         customer: customer,
         lead: self,
+        tax_rate: quote.tax_rate,
         line_items_attributes: quote.quote_line_items.map { |item|
           item.attributes.slice("item_type", "description", "quantity", "unit", "unit_price")
         }

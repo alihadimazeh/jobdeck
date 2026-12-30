@@ -66,7 +66,7 @@ def accept_and_schedule(quote, job:, order:)
   quote.update!(status: :accepted)
   converted_job = quote.lead.reload.job
   converted_job.update!(job)
-  converted_job.orders.first.update!({ tax_rate: 0.13 }.merge(order))
+  converted_job.orders.first.update!(order)
   converted_job
 end
 

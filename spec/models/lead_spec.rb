@@ -59,6 +59,19 @@ RSpec.describe Lead, type: :model do
       expect(order.line_items.count).to eq(2)
     end
 
+    it "carries the quote's tax rate over, so the order totals what the customer accepted" do
+      lead  = create(:lead)
+      quote = create(:quote, :with_line_items, lead: lead, tax_rate: 0.13)
+      quote.reload.save! # the factory adds line items after the quote's totals are worked out
+
+      lead.convert_to_job!(quote)
+
+      order = lead.job.orders.sole
+      expect(order.tax_rate).to eq(0.13)
+      expect(order.total).to eq(quote.total)
+      expect(order.total).to be > order.subtotal
+    end
+
     it "raises and rolls back entirely if the Lead already has a Job" do
       lead  = create(:lead)
       quote = create(:quote, :with_line_items, lead: lead)
