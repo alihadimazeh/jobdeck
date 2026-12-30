@@ -80,6 +80,46 @@ RSpec.describe "Role-based view gating", type: :request do
     end
   end
 
+  describe "Order show" do
+    let(:order) { create(:order, status: :confirmed) }
+
+    it "lets project_manager move the billing along" do
+      sign_in_as(create(:user, :project_manager))
+      get order_path(order)
+      expect(response.body).to include("Mark invoiced")
+      expect(response.body).to include("Edit")
+    end
+
+    %i[sales viewer].each do |role|
+      it "hides the billing steps, Edit and Delete from #{role}, and refuses the request" do
+        sign_in_as(create(:user, role))
+        get order_path(order)
+        expect(response.body).not_to include("Mark invoiced")
+        expect(response.body).not_to include("Edit")
+        expect(response.body).not_to include("Delete")
+
+        patch advance_order_path(order, to: "invoiced")
+        expect(order.reload).to be_confirmed_status
+      end
+    end
+  end
+
+  describe "Marking a quote as sent" do
+    let(:quote) { create(:quote, :with_line_items, status: :draft) }
+
+    it "is allowed for sales" do
+      sign_in_as(create(:user, :sales))
+      patch mark_sent_quote_path(quote)
+      expect(quote.reload).to be_sent_status
+    end
+
+    it "is refused for viewer" do
+      sign_in_as(create(:user, :viewer))
+      patch mark_sent_quote_path(quote)
+      expect(quote.reload).to be_draft_status
+    end
+  end
+
   describe "ActivityNote add form" do
     let(:job) { create(:job) }
 

@@ -1,0 +1,84 @@
+<%# locals: (order:) -%>
+<%#
+  The card at the top of the order page: how far the billing has got, the one step to take now, and
+  the money. First match wins:
+    paid, cancelled        → nothing to do
+    draft, nothing on it   → add line items
+    draft                  → confirm it
+    confirmed              → send the invoice, then mark it invoiced
+    invoiced, past due     → call the customer; mark paid is one tap beside it
+    invoiced               → mark paid when the money arrives
+  Someone who can't bill (a viewer, sales) gets a report and no Job Blue fill.
+%>
+<% job = order.job %>
+<% customer = order.customer %>
+<% first_name = customer.first_name %>
+<% can_update = policy(order).update? %>
+<% overdue = order.days_overdue %>
+<% cancelled = order.cancelled_status? %>
+<% steps = %w[draft confirmed invoiced] + [ cancelled ? "cancelled" : "paid" ] %>
+
+<% call = ->(primary) { next_step_call(customer, primary: primary) } %>
+<% advance = ->(to, icon, label, primary) { next_step_button(advance_order_path(order, to: to), icon, label, primary: primary) } %>
+
+<%
+  heading, detail, *actions =
+    if order.paid_status?
+      [ "Paid in full", "Nothing left to collect." ]
+    elsif cancelled
+      [ "Order cancelled", "There's nothing to bill." ]
+    elsif order.draft_status?
+      if !can_update
+        [ "Not confirmed yet", "This order is still being put together." ]
+      elsif order.line_items.none?
+        [ "Add what you're billing for", "This order has no line items yet.",
+          next_step_link(edit_order_path(order), :pencil, "Add line items", primary: true) ]
+      else
+        [ "Confirm the order", "Go over the line items with #{first_name}, then confirm it.",
+          advance.("confirmed", :check, "Confirm order", true), call.(false) ]
+      end
+    elsif order.confirmed_status?
+      finished = "The job is finished. " if job.completed_status?
+      if can_update
+        [ "Send the invoice", "#{finished}Once #{first_name} has the invoice, mark it as invoiced.",
+          advance.("invoiced", :send, "Mark invoiced", true) ]
+      else
+        [ "Not invoiced yet", "#{finished}The invoice hasn't gone out." ]
+      end
+    elsif overdue
+      heading = "Payment #{pluralize(overdue, "day")} overdue"
+      if can_update
+        chase = call.(true)
+        [ heading, "Call #{first_name} about the invoice. If the money is in, mark it paid.", chase, advance.("paid", :check, "Mark paid", chase.nil?) ]
+      else
+        [ heading, "#{first_name} hasn't paid this invoice yet." ]
+      end
+    else
+      if can_update
+        [ "Waiting on payment", "Mark it paid when the money arrives.", advance.("paid", :check, "Mark paid", true), call.(false) ]
+      else
+        [ "Waiting on payment", "The invoice is with #{first_name}." ]
+      end
+    end
+%>
+
+<% due_fact = capture do %>
+  <% if order.due_date %>
+    <time datetime="<%= order.due_date.iso8601 %>"><%= relative_day(order.due_date) %></time>
+    <%= render "shared/badge", label: "#{pluralize(overdue, "day")} overdue", variant: :error if overdue %>
+  <% else %>
+    <span class="text-base-content/70">Not set</span>
+  <% end %>
+<% end %>
+
+<%= render "shared/record_summary",
+      id: dom_id(order, :summary), label: "Order summary",
+      track: render("shared/stage_track", record: order, steps: steps, label: "Order stage", closed: cancelled,
+                    reached: (cancelled ? (order.issued_date ? 3 : 0) : steps.index(order.status))),
+      heading: heading, detail: detail, actions: actions,
+      facts: [
+        [ "Total", tag.span(format_currency(order.total), class: "font-semibold tabular-nums") ],
+        [ "Issued", relative_day(order.issued_date) ],
+        [ "Due", due_fact ],
+        [ "Job status", status_badge(job) ]
+      ] %>

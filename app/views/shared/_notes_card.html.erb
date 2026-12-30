@@ -1,0 +1,7 @@
+<%# locals: (notes:) -%>
+<%# The free-text notes field on a quote or order (not the activity log). Nothing when it's blank. %>
+<% if notes.present? %>
+  <%= render "shared/card", { title: "Notes" } do %>
+    <%= simple_format(h(notes), class: "text-sm text-base-content max-w-prose wrap-break-word") %>
+  <% end %>
+<% end %>

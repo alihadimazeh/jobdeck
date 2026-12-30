@@ -359,7 +359,7 @@ nav item keeps "Dashboard"). Cards run in the order the day does: Due Today and 
 follow-ups side by side (split so stale leads can't push today's calls out of the 5-row
 preview), Active Jobs full width (site address first), then Waiting on Payment and Not Yet
 Billed. There is no stat strip: each card header carries its own count, and the money cards
-their dollar total. Every "View all" opens the list already filtered to that card's rows, in the card's order
+their dollar total beside its "View all". Every "View all" opens the list already filtered to that card's rows, in the card's order
 (Active Jobs lands most urgent first, with an Ends column carrying the same "days over" badge).
 Empty states say how a row gets onto the card. "New Lead" is the page's one primary button.
 Every value on the right of a row is labeled ("Ends Oct 30", "Started Sep 24", "Due Nov 3"),
@@ -412,6 +412,36 @@ above every other section, and that action is the page's only Job Blue fill. The
 out from what the record holds, not its status field alone, and someone who can't take it sees a
 report with no fill.
 
+### Quote and Order pages
+The lead page's pattern on the two money records: the summary card (`shared/_record_summary`:
+stage track, Next step, fact strip), then the work on the left and reference in a 22.5rem right
+column. They split into two columns from `xl`, not `lg`, because a priced table needs more width
+than a list.
+- **Stage tracks:** Draft → Sent → Accepted for a quote (Rejected or Expired as the last step);
+  Draft → Confirmed → Invoiced → Paid for an order (Cancelled as the last step). A record that
+  ended badly has a neutral dot.
+- **Next step, one tap:** the button changes the status itself (Mark as sent, Accept Quote, Confirm
+  order, Mark invoiced, Mark paid) instead of opening the form. An unpriced draft gets Add line
+  items. A quote past its valid-until date, and an overdue invoice, lead with Call and keep the
+  status change as the ghost button beside it. A quote whose lead already has a job never offers
+  Accept. The sentence says what to do; amounts stay in the fact strip, not repeated.
+- **Fact strips:** Total, Area, Issued, Valid until (Caution Amber "N days past"); Total, Issued,
+  Due (Stop Red "N days overdue"), Job status.
+- **Line items** (`shared/_line_items_card`): description over its type, quantity, unit price and
+  total, right-aligned in tabular figures, then Subtotal, Tax (with the rate) and Total in the
+  `<tfoot>`, so the rows visibly add up. On a phone, quantity × price moves under the description
+  and only Total stays as a column.
+- **Rooms** are a list in the quote's right column: name, area, and dimensions in feet.
+
+### Orders list
+Every order across jobs, in the rail after Jobs. Rows lead with the job, over "Customer · ORD-…". A
+row of links above it switches view by what the money is doing (All, Not yet billed, Waiting on
+payment, Overdue, Paid, Cancelled), each with its count; the current one is a soft Job Blue button
+with `aria-current`. Any view but All states its total in words ("$8,499.86 owed, most overdue
+first"). There's no New Order button: an order starts from its job. Below `md` a row keeps the job,
+the total with its status or lateness badge beneath, and the row menu. One job's orders use the
+same page without the job column or search.
+
 ### Inputs / Fields
 - **Style:** white field, 1px border of Ink at 20%, 6px radius, 40px tall, 12px horizontal
   padding, 14px text.
@@ -425,12 +455,12 @@ report with no fill.
 - **Labels:** every control has an accessible name. Placeholders never stand in for a label.
 
 ### Navigation
-- **Rail:** Night Navy, 224px wide: the logo and wordmark at the top, four links (Dashboard,
-  Customers, Leads, Jobs) plus a fifth, Users, for admins only, and the signed-in email plus
+- **Rail:** Night Navy, 224px wide: the logo and wordmark at the top, five links (Dashboard,
+  Customers, Leads, Jobs, Orders) plus a sixth, Users, for admins only, and the signed-in email plus
   Sign out at the bottom above a faint divider.
 - **Links:** 14px medium, 8px × 12px padding, 6px radius. Inactive links are Rail Mist at 70%;
   hover brightens the text and adds a 5% light wash. The active link gets a 15% Job Blue wash,
-  full-white text, and `aria-current="page"`. A nested page (a Quote, an Order) lights up its
+  full-white text, and `aria-current="page"`. A nested page (a Quote) lights up its
   parent section.
 - **Mobile:** a white top bar with a hamburger and the wordmark; the rail slides in as an
   overlay with focus management and Escape to close. The hamburger opens on Enter/Space too.

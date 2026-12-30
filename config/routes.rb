@@ -11,12 +11,17 @@ Rails.application.routes.draw do
   end
   resources :jobs do
     resources :orders, shallow: true do
+      member do
+        patch :advance
+      end
       resources :activity_notes, only: [ :create ]
       resources :documents,      only: [ :create ]
     end
     resources :activity_notes, only: [ :create ]
     resources :documents,      only: [ :create ]
   end
+  # Every order across jobs. The rest of the order routes are nested under jobs above (shallow).
+  resources :orders, only: [ :index ]
   resources :leads do
     member do
       patch :reschedule
@@ -24,6 +29,7 @@ Rails.application.routes.draw do
     resources :quotes, shallow: true do
       member do
         patch :accept
+        patch :mark_sent
       end
     end
     resources :activity_notes, only: [ :create ]

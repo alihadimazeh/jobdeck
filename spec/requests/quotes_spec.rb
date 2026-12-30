@@ -127,13 +127,13 @@ RSpec.describe "Quotes", type: :request do
       expect(response.body).to include("popovertarget=\"row-actions-quote_#{quote.id}\"")
     end
 
-    it "show: renders the detail list, room/line-item tables with a totals footer, and Accept Quote only while draft/sent" do
+    it "show: renders the rooms, line items with a totals footer, and Accept Quote only while draft/sent" do
       quote = create(:quote, :with_line_items, lead: lead, customer: customer, status: :draft)
       create(:room, quote: quote, name: "Kitchen")
 
       get quote_path(quote)
 
-      expect(response.body).to include('<dt class="text-xs font-semibold uppercase tracking-wide text-base-content/70">Subtotal</dt>')
+      expect(response.body).to include("Subtotal")
       expect(response.body).to include("Kitchen")
       expect(response.body).to include("<tfoot>")
       expect(response.body).to include(">Accept Quote<")

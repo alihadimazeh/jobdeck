@@ -1,0 +1,16 @@
+<%# locals: (customer:) -%>
+<%# Who to call and where they live, for a record page's reference column. %>
+<%= render "shared/card", { title: "Customer" } do %>
+  <div class="flex flex-col gap-1 text-sm">
+    <%= link_to customer.full_name, customer, class: "font-medium text-base-content hover:text-primary w-fit" %>
+    <% phone_href = tel_href(customer.phone) %>
+    <%= phone_href ? link_to(customer.phone, phone_href, class: "text-base-content/70 hover:text-primary w-fit") : tag.span(customer.phone, class: "text-base-content/70") %>
+    <% if customer.email.present? %>
+      <%= mail_to customer.email, class: "text-base-content/70 hover:text-primary w-fit break-all" %>
+    <% end %>
+    <% address = format_address(**customer.attributes.symbolize_keys.slice(:address_line_1, :address_line_2, :city, :province, :postal_code)) %>
+    <% if address %>
+      <address class="not-italic text-base-content/70 mt-2"><%= address %></address>
+    <% end %>
+  </div>
+<% end %>

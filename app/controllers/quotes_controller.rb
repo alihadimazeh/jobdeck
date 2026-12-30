@@ -1,6 +1,6 @@
 class QuotesController < ApplicationController
   before_action :set_lead,  only: %i[ index new create ]
-  before_action :set_quote, only: %i[ show edit update destroy accept ]
+  before_action :set_quote, only: %i[ show edit update destroy accept mark_sent ]
 
   # GET /leads/:lead_id/quotes
   def index
@@ -63,6 +63,17 @@ class QuotesController < ApplicationController
     redirect_to @quote, alert: e.record.errors.full_messages.to_sentence
   rescue => e
     redirect_to @quote, alert: "Could not convert this quote to a job: #{e.message}"
+  end
+
+  # PATCH /quotes/:id/mark_sent
+  def mark_sent
+    authorize @quote, :update?
+
+    if @quote.mark_sent
+      redirect_to @quote, notice: "Quote marked as sent.", status: :see_other
+    else
+      redirect_to @quote, alert: "This quote is already #{@quote.status}.", status: :see_other
+    end
   end
 
   # DELETE /quotes/:id

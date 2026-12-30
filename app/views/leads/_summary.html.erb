@@ -32,43 +32,16 @@
 <% late = lead.follow_up_days_late.to_i if !closed && lead.follow_up_date %>
 <% due = late && late >= 0 && job.nil? %>
 
-<% phone_icon = capture do %>
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.68l1.5 4.49a1 1 0 01-.5 1.21l-2.26 1.13a11.04 11.04 0 005.52 5.52l1.13-2.26a1 1 0 011.21-.5l4.49 1.5a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z" />
-  </svg>
-<% end %>
-<% plus_icon = capture do %>
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
-<% end %>
-<% quote_icon = capture do %>
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-<% end %>
-<% job_icon = capture do %>
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-3h.01M9 16h.01" /></svg>
-<% end %>
-<%# Every button here is an icon + label. On a ghost button the icon is Job Blue beside a dark
-    label, so the one filled button stands out. %>
-<% action_button = ->(url, icon, label, primary, aria: nil) {
-     link_to url, class: "btn btn-sm max-w-full #{primary ? "btn-primary max-sm:w-full" : "btn-ghost"}", aria: aria do
-       safe_join([ (primary ? icon : tag.span(icon, class: "text-primary")), label ])
-     end
-   } %>
-<% new_quote_link = ->(primary) { action_button.(new_lead_quote_path(lead), plus_icon, "New quote", primary) if can_quote } %>
+<% new_quote_link = ->(primary) { next_step_link(new_lead_quote_path(lead), :plus, "New quote", primary: primary) if can_quote } %>
 <%# Calling is staff work, so a viewer gets no call button here (the Customer card still has the
-    number). A very long first name is cut short on the button; the aria-label keeps all of it. %>
-<% call_link = ->(primary) {
-     href = tel_href(customer.phone)
-     next unless can_update && href
-     action_button.(href, phone_icon, tag.span("Call #{first_name}", class: "min-w-0 max-w-48 truncate"), primary,
-                    aria: { label: "Call #{customer.full_name}, #{customer.phone}" })
-   } %>
-<% open_quote_button = ->(primary) { action_button.(open_quote, quote_icon, "Open #{open_quote.quote_number}", primary) } %>
-<% open_job_button = ->(primary) { action_button.(job, job_icon, "Open job", primary) } %>
-<% day = ->(date) { relative_day(date).sub(/\A(Today|Tomorrow|Yesterday)\z/) { $1.downcase } } %>
+    number). %>
+<% call_link = ->(primary) { next_step_call(customer, primary: primary) if can_update } %>
+<% open_quote_button = ->(primary) { next_step_link(open_quote, :quote, "Open #{open_quote.quote_number}", primary: primary) } %>
+<% open_job_button = ->(primary) { next_step_link(job, :job, "Open job", primary: primary) } %>
 <%# "QUO-2026-0007 · $4,393.21 · sent Dec 3." %>
 <% quote_facts = ->(quote, timing) {
-     safe_join([ tag.span(quote.quote_number, class: "font-medium text-base-content"), " · ",
-                 tag.span(format_currency(quote.total), class: "font-medium text-base-content tabular-nums"), " · ",
+     safe_join([ next_step_strong(quote.quote_number), " · ",
+                 next_step_strong(format_currency(quote.total)), " · ",
                  timing, "." ])
    } %>
 <% others = open_quotes.size - 1 %>
@@ -90,7 +63,7 @@
     elsif lead.converted_status?
       [ "Converted", "The job for this lead has been removed.", nil, nil ]
     elsif open_quote&.draft_status?
-      started = quote_facts.(open_quote, "started #{day.(open_quote.created_at.to_date)}")
+      started = quote_facts.(open_quote, "started #{relative_day_inline(open_quote.created_at.to_date)}")
       if policy(open_quote).update?
         [ "Finish the quote",
           safe_join([ started, " Finish it and send it to #{first_name}.", others_note ].compact),
@@ -101,7 +74,7 @@
           nil, open_quote_button.(false) ]
       end
     elsif open_quote
-      sent = quote_facts.(open_quote, open_quote.issued_date ? "sent #{day.(open_quote.issued_date)}" : "sent")
+      sent = quote_facts.(open_quote, open_quote.issued_date ? "sent #{relative_day_inline(open_quote.issued_date)}" : "sent")
       chase = (call_link.(true) if due)
       if chase
         [ "Waiting on #{customer.full_name}",
@@ -148,49 +121,25 @@
   <% detail = safe_join([ due_note, " ", detail ]) %>
 <% end %>
 
-<%= tag.section id: dom_id(lead, :summary), class: "card card-border bg-base-100", aria: { label: "Lead summary" } do %>
-  <%= render "leads/stage_track", lead: lead %>
-
-  <div class="flex flex-col gap-4 px-4 sm:px-6 py-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-    <div class="min-w-0">
-      <h2 class="text-sm font-semibold text-base-content wrap-break-word"><%= heading %></h2>
-      <p class="mt-1 text-sm text-base-content/70 max-w-prose wrap-break-word"><%= detail %></p>
-    </div>
-    <% if primary || secondary || can_reschedule %>
-      <div class="flex flex-wrap items-center gap-2 min-w-0 lg:shrink-0">
-        <%= primary %>
-        <%= secondary %>
-        <%= render "shared/reschedule_button", lead: lead, label: "Reschedule" if can_reschedule %>
-      </div>
-    <% end %>
-  </div>
-
-  <dl class="grid grid-cols-2 lg:grid-cols-4 border-t border-base-300 text-sm">
-    <% follow_up = capture do %>
-      <% if closed %>
-        <span class="text-base-content/70">Not needed</span>
-      <% elsif lead.follow_up_date %>
-        <time datetime="<%= lead.follow_up_date.iso8601 %>" class="<%= "font-medium" if late.zero? %>"><%= relative_day(lead.follow_up_date) %></time>
-        <%= render "shared/badge", label: "#{pluralize(late, "day")} late", variant: :warning if late.positive? %>
-      <% else %>
-        <span class="text-base-content/70">Not set</span>
-      <% end %>
-    <% end %>
-    <% facts = [
-         [ "Follow-up", follow_up ],
-         [ "Estimated value", (tag.span(format_currency(lead.estimated_value), class: "tabular-nums") if lead.estimated_value) ],
-         [ "Source", lead.source&.humanize ],
-         [ "Assigned to", lead.assigned_to ]
-       ] %>
-    <%# min-w-0 + wrap-anywhere: a long unbroken value (an assignee typed as one word) wraps inside
-        its cell instead of pushing the card wider than a phone. %>
-    <% facts.each_with_index do |(label, value), i| %>
-      <div class="min-w-0 px-4 sm:px-6 py-3 border-base-300 <%= "border-r" if i.even? %> <%= "border-b lg:border-b-0" if i < 2 %> <%= "lg:border-r" if i < 3 %>">
-        <dt class="text-xs font-semibold uppercase tracking-wide text-base-content/70">
-          <%= label %>
-        </dt>
-        <dd class="mt-1 flex flex-wrap items-center gap-2 wrap-anywhere"><%= value.presence || "—" %></dd>
-      </div>
-    <% end %>
-  </dl>
+<% follow_up = capture do %>
+  <% if closed %>
+    <span class="text-base-content/70">Not needed</span>
+  <% elsif lead.follow_up_date %>
+    <time datetime="<%= lead.follow_up_date.iso8601 %>" class="<%= "font-medium" if late.zero? %>"><%= relative_day(lead.follow_up_date) %></time>
+    <%= render "shared/badge", label: "#{pluralize(late, "day")} late", variant: :warning if late.positive? %>
+  <% else %>
+    <span class="text-base-content/70">Not set</span>
+  <% end %>
 <% end %>
+
+<%= render "shared/record_summary",
+      id: dom_id(lead, :summary), label: "Lead summary",
+      track: render("leads/stage_track", lead: lead),
+      heading: heading, detail: detail,
+      actions: [ primary, secondary, (render("shared/reschedule_button", lead: lead, label: "Reschedule") if can_reschedule) ],
+      facts: [
+        [ "Follow-up", follow_up ],
+        [ "Estimated value", (tag.span(format_currency(lead.estimated_value), class: "tabular-nums") if lead.estimated_value) ],
+        [ "Source", lead.source&.humanize ],
+        [ "Assigned to", lead.assigned_to ]
+      ] %>

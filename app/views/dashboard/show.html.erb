@@ -102,12 +102,15 @@
   </div>
 
   <%# Orders, split by what the money is doing: invoiced and owed to us, or work not billed yet.
-      No unscoped orders index exists (orders are nested under Jobs), so neither card has a
-      "View all"; the header carries the card's labeled dollar total instead, left off when the
+      Each header carries the card's labeled dollar total beside its "View all", left off when the
       card is empty ("$0.00 owed" says nothing the empty state doesn't). Rows lead with the job,
       which is how a contractor names the work; the order number is secondary. %>
+  <% money_actions = ->(total, word, view, label) {
+       safe_join([ tag.span("#{format_currency(total)} #{word}", class: "mr-1 text-sm font-semibold tabular-nums text-base-content"),
+                   link_to("View all", orders_path(show: view), class: "btn btn-ghost btn-sm text-primary", aria: { label: label }) ])
+     } %>
   <%= render "shared/card", { title: "Waiting on Payment", count: @awaiting_payment_count, padded: false,
-        actions: (tag.span("#{format_currency(@awaiting_payment_total)} owed", class: "text-sm font-semibold tabular-nums text-base-content") if @awaiting_payment_count.positive?) } do %>
+        actions: (money_actions.(@awaiting_payment_total, "owed", "awaiting_payment", "View all orders waiting on payment") if @awaiting_payment_count.positive?) } do %>
     <% if @awaiting_payment.any? %>
       <ul class="divide-y divide-base-300 text-sm">
         <% @awaiting_payment.each do |order| %>
@@ -130,7 +133,7 @@
   <% end %>
 
   <%= render "shared/card", { title: "Not Yet Billed", count: @to_bill_count, padded: false,
-        actions: (tag.span("#{format_currency(@to_bill_total)} to bill", class: "text-sm font-semibold tabular-nums text-base-content") if @to_bill_count.positive?) } do %>
+        actions: (money_actions.(@to_bill_total, "to bill", "to_bill", "View all orders not yet billed") if @to_bill_count.positive?) } do %>
     <% if @to_bill.any? %>
       <ul class="divide-y divide-base-300 text-sm">
         <% @to_bill.each do |order| %>

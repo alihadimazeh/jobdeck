@@ -1,0 +1,34 @@
+<%# locals: (id:, label:, track:, heading:, detail:, actions:, facts:) -%>
+<%#
+  The card at the top of a record page that has a lifecycle: where it stands (track: the rendered
+  stage track), the one thing to do now (heading, detail, actions - at most one of them primary),
+  and the four facts read first (facts: [label, value] pairs). DESIGN.md → The Next-Step Rule.
+%>
+<%= tag.section id: id, class: "card card-border bg-base-100", aria: { label: label } do %>
+  <%= track %>
+
+  <div class="flex flex-col gap-4 px-4 sm:px-6 py-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+    <div class="min-w-0">
+      <h2 class="text-sm font-semibold text-base-content wrap-break-word"><%= heading %></h2>
+      <p class="mt-1 text-sm text-base-content/70 max-w-prose wrap-break-word"><%= detail %></p>
+    </div>
+    <% if actions.any?(&:present?) %>
+      <div class="flex flex-wrap items-center gap-2 min-w-0 lg:shrink-0">
+        <%= safe_join(actions.compact, "\n") %>
+      </div>
+    <% end %>
+  </div>
+
+  <dl class="grid grid-cols-2 lg:grid-cols-4 border-t border-base-300 text-sm">
+    <%# min-w-0 + wrap-anywhere: a long unbroken value (an assignee typed as one word) wraps inside
+        its cell instead of pushing the card wider than a phone. %>
+    <% facts.each_with_index do |(name, value), i| %>
+      <div class="min-w-0 px-4 sm:px-6 py-3 border-base-300 <%= "border-r" if i.even? %> <%= "border-b lg:border-b-0" if i < 2 %> <%= "lg:border-r" if i < 3 %>">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-base-content/70">
+          <%= name %>
+        </dt>
+        <dd class="mt-1 flex flex-wrap items-center gap-2 wrap-anywhere"><%= value.presence || "—" %></dd>
+      </div>
+    <% end %>
+  </dl>
+<% end %>

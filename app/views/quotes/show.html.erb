@@ -1,11 +1,6 @@
 <% content_for :title, @quote.quote_number %>
 
 <% actions = capture do %>
-  <% if (@quote.draft_status? || @quote.sent_status?) && policy(@quote).accept? %>
-    <%= button_to "Accept Quote", accept_quote_path(@quote), method: :patch,
-          form: { data: { turbo_confirm: "Accept this quote and create a job?" } },
-          class: "btn btn-primary btn-sm" %>
-  <% end %>
   <% if policy(@quote).edit? %>
     <%= link_to "Edit", edit_quote_path(@quote), class: "btn btn-ghost btn-sm" %>
   <% end %>
@@ -18,82 +13,43 @@
 
 <%= render partial: "shared/page_header", locals: {
       title: @quote.quote_number,
+      title_meta: @quote.customer.full_name,
       breadcrumbs: [ [ "Leads", leads_path ], [ @quote.lead.title, lead_path(@quote.lead) ] ],
       actions: actions
     } %>
 
-<%# Quote details %>
-<div class="mb-6">
-  <%= render "shared/card" do %>
-    <%= render partial: "shared/detail_list", locals: { items: [
-          [ "Customer", link_to(@quote.customer.full_name, @quote.customer, class: "hover:text-primary") ],
-          [ "Status", status_badge(@quote) ],
-          [ "Issued Date", format_date(@quote.issued_date) ],
-          [ "Valid Until", format_date(@quote.valid_until) ],
-          [ "Subtotal", format_currency(@quote.subtotal) ],
-          [ "Tax Rate", number_to_percentage(@quote.tax_rate.to_f * 100, precision: 2) ],
-          [ "Total", tag.span(format_currency(@quote.total), class: "font-semibold") ]
-        ] } %>
-    <% if @quote.notes.present? %>
-      <div class="mt-4 pt-4 border-t border-base-300">
-        <p class="text-xs font-semibold uppercase tracking-wide text-base-content/70 mb-1">Notes</p>
-        <p class="text-sm text-base-content"><%= @quote.notes %></p>
-      </div>
-    <% end %>
-  <% end %>
-</div>
+<%# Where the quote stands and what to do next, read first. See quotes/_summary. %>
+<%= render "quotes/summary", quote: @quote %>
 
-<%# Rooms %>
-<% room_actions = capture do %>
-  <p class="text-sm text-base-content/70"><%= number_with_precision(@quote.total_area, precision: 2) %> sqft total</p>
-<% end %>
+<%# What it costs on the left; what that's based on (the rooms) and who it's for on the right. Two
+    columns from xl, not lg like the lead page: a priced table needs more width than a list. %>
+<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22.5rem] items-start gap-6 mt-6">
+  <div class="flex flex-col gap-6 min-w-0">
+    <%= render "shared/line_items_card", record: @quote, line_items: @quote.quote_line_items.sort_by(&:id) %>
+    <%= render "shared/notes_card", notes: @quote.notes %>
 
-<div class="mb-6">
-  <%= render "shared/card", { title: "Rooms", actions: room_actions, padded: false } do %>
-    <%= render "shared/table", { columns: [ "Name", "Length", "Width", "Area", "Notes" ] } do %>
-      <% if @quote.rooms.any? %>
-        <% @quote.rooms.each do |room| %>
-          <tr>
-            <td class="font-medium text-base-content"><%= room.name %></td>
-            <td class="text-base-content/70"><%= room.length %></td>
-            <td class="text-base-content/70"><%= room.width %></td>
-            <td class="text-base-content/70"><%= room.area %> sqft</td>
-            <td class="text-base-content/70"><%= room.notes.presence || "—" %></td>
-          </tr>
-        <% end %>
-      <% else %>
-        <%= render partial: "shared/empty_state", locals: { title: "No rooms added yet.", colspan: 5 } %>
+    <% others = @quote.lead.quotes.where.not(id: @quote.id).includes(:rooms).order(created_at: :desc) %>
+    <% if others.any? %>
+      <%= render "shared/card", { title: "Other quotes for this lead", count: others.size, padded: false } do %>
+        <ul class="divide-y divide-base-300 text-sm">
+          <% others.each do |quote| %>
+            <%= render "quotes/preview_row", quote: quote %>
+          <% end %>
+        </ul>
       <% end %>
     <% end %>
-  <% end %>
-</div>
+  </div>
 
-<%# Line items %>
-<% line_items_footer = capture do %>
-  <tr class="bg-base-200">
-    <td colspan="5" class="text-right font-semibold text-base-content">Total</td>
-    <td class="font-semibold text-base-content"><%= format_currency(@quote.total) %></td>
-  </tr>
-<% end if @quote.quote_line_items.any? %>
+  <aside class="flex flex-col gap-6 min-w-0" aria-label="Rooms, customer and lead">
+    <%= render "quotes/rooms_card", quote: @quote %>
+    <%= render "shared/customer_card", customer: @quote.customer %>
 
-<%= render "shared/card", { title: "Line Items", padded: false } do %>
-  <%= render "shared/table", {
-        columns: [ "Type", "Description", "Qty", "Unit", "Unit Price", "Total" ],
-        footer: line_items_footer
-      } do %>
-    <% if @quote.quote_line_items.any? %>
-      <% @quote.quote_line_items.each do |line_item| %>
-        <tr>
-          <td class="text-base-content/70"><%= line_item.item_type.titleize %></td>
-          <td class="font-medium text-base-content"><%= line_item.description %></td>
-          <td class="text-base-content/70"><%= line_item.quantity %></td>
-          <td class="text-base-content/70"><%= line_item.unit %></td>
-          <td class="text-base-content/70"><%= format_currency(line_item.unit_price) %></td>
-          <td class="font-medium text-base-content"><%= format_currency(line_item.total) %></td>
-        </tr>
-      <% end %>
-    <% else %>
-      <%= render partial: "shared/empty_state", locals: { title: "No line items added yet.", colspan: 6 } %>
+    <%= render "shared/card", { title: "Lead" } do %>
+      <p class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <%= link_to @quote.lead.title, @quote.lead, class: "font-medium text-base-content hover:text-primary wrap-anywhere" %>
+        <%= status_badge(@quote.lead) %>
+      </p>
+      <%= render partial: "shared/detail_list", locals: { columns: 1, items: [ [ "Assigned to", @quote.lead.assigned_to ] ] } %>
     <% end %>
-  <% end %>
-<% end %>
+  </aside>
+</div>

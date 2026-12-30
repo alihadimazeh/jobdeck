@@ -139,9 +139,18 @@ concepts: `active`/`inactive` is a manual, staff-chosen label with no behavioral
 - **Lead show page = stage track + Next step** (`leads/_summary`, `leads/_stage_track`): the top card shows where the lead is (New → Contacted → Quoted → Converted/Lost) and one next action, read from the lead's job and quotes before its status (call / new quote / finish or open the open quote / open the job); someone who can't act on it (a viewer; sales on a job) gets a report of who it's waiting on, with no Job Blue fill. Its Reschedule reuses the dashboard popover; `leads/reschedule.turbo_stream.erb` replaces the summary card, a no-op on the dashboard. Layout rules: DESIGN.md → "Lead page".
 - **Estimation tool on the Quote form** — a Stimulus-powered room calculator where you enter room name + dimensions. It sums sq footage across all rooms and auto-populates labor and material line items (based on rates you enter). Line items remain fully editable after the tool runs.
 - **Quote → Job conversion** is triggered from the Quote show page ("Accept Quote" button).
+- **Quote and Order show pages** follow the same pattern through `shared/_record_summary` and
+  `shared/_stage_track` (`quotes/_summary`, `orders/_summary`; buttons in `NextStepHelper`). Their
+  Next step changes status in one tap: `quotes#mark_sent` and `orders#advance?to=…`, both
+  authorized as `update?`. `Order#advance_to` only takes the order's next step
+  (`Order::NEXT_STATUS`) and `Quote#mark_sent` only a draft, so a stale page can't skip or undo a
+  stage; sending or invoicing fills a blank `issued_date`. Anything else is still an edit.
+- **Orders list** (`/orders`, in the sidebar): `OrdersController#index` serves it and
+  `/jobs/:id/orders`. `?show=` picks a view from `OrdersController::VIEWS`, which maps to `Order`
+  scopes. There is still no top-level Quotes page.
 - **ActivityNotes and Documents** use shared partials (`activity_notes/_section.html.erb`,
   `documents/_section.html.erb`) on the Customer, Lead, Job, and Order show pages; only the
-  polymorphic target (`notable:`/`documentable:`) changes. The Lead page passes `compact: true`
+  polymorphic target (`notable:`/`documentable:`) changes. The Lead and Order pages pass `compact: true`
   (one-line note box, upload form folded behind "Add file", ghost submits); both open fully when
   the record has errors, so `RendersParentShow` still shows what was typed.
 - Dashboard should surface: leads needing follow-up, active jobs, and unpaid/outstanding orders.
@@ -372,7 +381,7 @@ latter doesn't support a block the same way. See `shared/_card.html.erb`'s own c
 `status_badge(record)`, `format_date`, `format_currency`, `format_address`, `tel_href` (every
 `tel:` link goes through it; an extension is dialed after a pause), `btn` (daisyUI button
 wrapper), `nav_link`/`nav_section_active?`/`SECTION_CONTROLLERS` (a nested resource, e.g. a
-Quote, still highlights its parent Leads/Jobs nav item).
+Quote, still highlights its parent Leads nav item).
 
 ### Required fields (`field_required?` + `aria-required`)
 
@@ -420,7 +429,9 @@ active jobs (`Job.active_status.by_urgency`: running over first, then nearest en
 (`Order.awaiting_payment`, invoiced, most overdue first) and not yet billed (`Order.to_bill`,
 draft/confirmed). Each is a 5-row preview with a true total count in its card header (no stat
 strip); the order cards also show their dollar total. Drafts are deliberately not counted as money
-owed. Each "View all" links to the index pre-filtered with Ransack params (integer enum values), and
+owed. Each "View all" links to the index
+pre-filtered with Ransack params (integer enum values; the order cards use
+`orders_path(show: …)`), and
 the Leads index says when a follow-up filter is applied. Layout rules: DESIGN.md → "Dashboard".
 
 **Time zone:** `config.time_zone = "Eastern Time (US & Canada)"` (`config/application.rb`). Every
@@ -432,9 +443,8 @@ for now; a per-business zone is the multi-tenant follow-up.
 
 ### Search & Pagination (Ransack + Pagy)
 
-Wired into the **Customer, Lead, and Job index pages** (Job via PR #56) — `Quote`/`Order` indexes
-are still plain unfiltered/unpaginated `render @collection`, and are only listed nested under a
-Lead/Job (see TODO.md → "Needs a product decision").
+Wired into the **Customer, Lead, Job, and Order index pages** (Job via PR #56) — the `Quote` index
+is still a plain unfiltered/unpaginated `render @collection`, only listed nested under a Lead.
 
 - Controller pattern: `@q = Model.ransack(params[:q])` then `@pagy, @records =
   pagy(@q.result(distinct: true))`. Every ransack-able model needs explicit
@@ -458,7 +468,7 @@ Lead/Job (see TODO.md → "Needs a product decision").
 ### Not done yet
 
 - **Dark theme** — the token structure supports it, no `jobdeck-dark` theme exists yet.
-- **Ransack/Pagy on Quote/Order indexes** — see "Search & Pagination" above.
+- **Ransack/Pagy on the Quote index** — see "Search & Pagination" above.
 - **`tax_rate`'s "0.13 for 13%" input format** — flagged as confusing during the redesign
   (got a clarifying hint, not a semantics change) — actually accepting "13" would need a
   `before_validation` normalization and touches both Quote's and Order's show pages.

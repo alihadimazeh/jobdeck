@@ -1,0 +1,27 @@
+<%# locals: (quote:) -%>
+<%# The measurements the price is based on: a list, since it sits in the narrow column. %>
+<% rooms = quote.rooms.sort_by(&:id) %>
+<% feet = ->(value) { number_with_precision(value, precision: 2, strip_insignificant_zeros: true, delimiter: ",") } %>
+<% total = (tag.span("#{feet.(quote.total_area)} sq ft", class: "text-sm font-semibold tabular-nums text-base-content") if rooms.any?) %>
+<%= render "shared/card", { title: "Rooms", count: rooms.size, actions: total, padded: false } do %>
+  <% if rooms.any? %>
+    <ul class="divide-y divide-base-300 text-sm">
+      <% rooms.each do |room| %>
+        <li class="flex items-start justify-between gap-4 px-6 py-3">
+          <div class="min-w-0 wrap-anywhere">
+            <p class="font-medium text-base-content"><%= room.name %></p>
+            <% if room.notes.present? %>
+              <p class="text-base-content/70"><%= room.notes %></p>
+            <% end %>
+          </div>
+          <div class="shrink-0 text-right tabular-nums whitespace-nowrap">
+            <p class="text-base-content"><%= feet.(room.area) %> sq ft</p>
+            <p class="text-base-content/70"><%= feet.(room.length) %> × <%= feet.(room.width) %> ft</p>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%= render partial: "shared/empty_state", locals: { title: "No rooms added yet." } %>
+  <% end %>
+<% end %>

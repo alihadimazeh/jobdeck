@@ -1,0 +1,100 @@
+<%# locals: (quote:) -%>
+<%#
+  The card at the top of the quote page: where the quote stands, what to do about it now, and what
+  it's worth. The Next step reads the lead before the quote's own status, because once the lead has
+  its job no other quote on it can be accepted (Lead#convert_to_job! raises). First match wins:
+    accepted                        → open the job
+    lead already has a job          → superseded; open the job
+    rejected, expired               → open the newer open quote, or quote again
+    draft with nothing priced       → add rooms and line items
+    draft                           → mark as sent, or accept on the spot
+    sent, past its valid-until date → call the customer: the price may not hold
+    sent                            → accept it once they say yes
+  Someone who can't take the step (a viewer; sales on a job) gets a report and no Job Blue fill.
+%>
+<% lead = quote.lead %>
+<% customer = quote.customer %>
+<% first_name = customer.first_name %>
+<% job = lead.job %>
+<% can_update = policy(quote).update? %>
+<% owner = lead.assigned_to.presence %>
+<% owner_due = ->(task) { owner ? "#{owner} is due to #{task}." : "Nobody is assigned to #{task} yet." } %>
+<% past = quote.days_past_valid %>
+<% closed = quote.rejected_status? || quote.expired_status? %>
+<% steps = %w[draft sent] + [ closed ? quote.status : "accepted" ] %>
+
+<% open_job = (next_step_link(job, :job, "Open job", primary: policy(job).update?) if job) %>
+<% job_line = (safe_join([ next_step_strong(job.title), " ", status_badge(job) ]) if job) %>
+<% call = ->(primary) { next_step_call(customer, primary: primary) if can_update } %>
+<% accept = ->(primary) {
+     next unless policy(quote).accept?
+     next_step_button(accept_quote_path(quote), :check, "Accept Quote", primary: primary, confirm: "Accept this quote and create a job?")
+   } %>
+
+<%
+  heading, detail, *actions =
+    if quote.accepted_status?
+      job ? [ "Accepted, job created", job_line, open_job ] : [ "Accepted", "The job for this quote has been removed." ]
+    elsif job
+      [ "This lead already has a job", safe_join([ "No other quote on it can be accepted. ", job_line ]), open_job ]
+    elsif closed
+      heading = quote.expired_status? ? "Quote expired" : "Quote turned down"
+      newer = lead.quotes.where(status: [ :draft, :sent ]).order(:created_at).last
+      if lead.lost_status?
+        [ heading, "The lead is closed as lost." ]
+      elsif newer
+        [ heading, safe_join([ next_step_strong(newer.quote_number), " is still open for this lead." ]),
+          next_step_link(newer, :quote, "Open #{newer.quote_number}", primary: can_update) ]
+      elsif policy(Quote).create?
+        [ heading, "Revise the scope and send #{first_name} a new one.",
+          next_step_link(new_lead_quote_path(lead), :plus, "New quote", primary: true), call.(false) ]
+      else
+        [ heading, owner_due.("send a revised one") ]
+      end
+    elsif quote.draft_status?
+      if !can_update
+        [ "Not sent yet", owner_due.("finish and send it") ]
+      elsif quote.quote_line_items.none?
+        [ "Price the quote", "Add the rooms and line items before it goes to #{first_name}.",
+          next_step_link(edit_quote_path(quote), :pencil, "Add line items", primary: true), accept.(false) ]
+      else
+        [ "Send it to #{first_name}", "Once #{first_name} has the quote, mark it as sent. If they've already said yes, accept it now.",
+          next_step_button(mark_sent_quote_path(quote), :send, "Mark as sent", primary: true), accept.(false) ]
+      end
+    else
+      if !can_update
+        [ "Waiting on #{customer.full_name}", owner_due.("follow up") ]
+      elsif past
+        chase = call.(true)
+        [ "Check the price still holds",
+          "This quote was good until #{relative_day_inline(quote.valid_until)}. Call #{first_name} before you accept it, or edit the date.",
+          chase, accept.(chase.nil?) ]
+      else
+        [ "Waiting on #{customer.full_name}",
+          "Accept it once #{first_name} says yes; that starts the job.",
+          accept.(true), call.(false) ]
+      end
+    end
+%>
+
+<% valid_until = capture do %>
+  <% if quote.valid_until %>
+    <time datetime="<%= quote.valid_until.iso8601 %>"><%= relative_day(quote.valid_until) %></time>
+    <%= render "shared/badge", label: "#{pluralize(past, "day")} past", variant: :warning if past %>
+  <% else %>
+    <span class="text-base-content/70">Not set</span>
+  <% end %>
+<% end %>
+<% area = quote.total_area %>
+
+<%= render "shared/record_summary",
+      id: dom_id(quote, :summary), label: "Quote summary",
+      track: render("shared/stage_track", record: quote, steps: steps, label: "Quote stage",
+                    reached: steps.index(quote.status), closed: closed),
+      heading: heading, detail: detail, actions: actions,
+      facts: [
+        [ "Total", tag.span(format_currency(quote.total), class: "font-semibold tabular-nums") ],
+        [ "Area", (tag.span("#{number_with_delimiter(area.round)} sq ft", class: "tabular-nums") if area.positive?) ],
+        [ "Issued", relative_day(quote.issued_date) ],
+        [ "Valid until", valid_until ]
+      ] %>

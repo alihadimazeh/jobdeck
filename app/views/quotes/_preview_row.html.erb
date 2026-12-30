@@ -1,0 +1,7 @@
+<%# locals: (quote:) -%>
+<%# One quote in a card's list (the lead page, and a quote's "Other quotes"). %>
+<% area = quote.total_area %>
+<%= render "dashboard/preview_row", path: quote, title: quote.quote_number,
+      subtitle: [ (quote.issued_date ? "Issued #{relative_day(quote.issued_date)}" : "Created #{relative_day(quote.created_at.to_date)}"),
+                  ("#{number_with_delimiter(area.round)} sq ft" if area.to_f.positive?) ].compact.join(" · "),
+      aside: safe_join([ status_badge(quote), " ", tag.span(format_currency(quote.total), class: "font-medium text-base-content") ]) %>

@@ -19,6 +19,20 @@ class Quote < ApplicationRecord
 
   after_save { self.lead.convert_to_job!(self) if saved_change_to_status? to: "accepted" }
 
+  # Draft -> sent, dating the quote today unless it already has a date. False when it isn't a
+  # draft any more (a stale page, a double click), so it can't pull an accepted quote back.
+  def mark_sent
+    with_lock { draft_status? && update(status: :sent, issued_date: issued_date || Date.current) }
+  end
+
+  # Whole days past valid_until while the customer could still say yes, or nil when the price
+  # still holds (or has no end date). Nothing moves a sent quote to "expired" on its own.
+  def days_past_valid
+    return unless (draft_status? || sent_status?) && valid_until
+    days = (Date.current - valid_until).to_i
+    days if days.positive?
+  end
+
   def total_area
     rooms.sum { |room| room.area || 0 }
   end
