@@ -53,7 +53,7 @@ they don't say.
   several Quotes (revisions, split scopes) but at most one `accepted`
   (`Quote#only_one_accepted_quote_per_lead`). `Lead#convert_to_job!(quote)` creates the Job from
   the Lead's data (plus the customer's address), creates the first Order seeded from the Quote's
-  line items, and flips the Lead to `converted`. It raises if the Lead already has a Job.
+  line items and tax rate, and flips the Lead to `converted`. It raises if the Lead already has a Job.
 - **Quote** accepting (status → `accepted`) triggers `convert_to_job!` via `after_save`. Rooms and
   line items are nested attributes (`allow_destroy: true, reject_if: :all_blank`), so the form
   saves everything in one submit. `total_area` treats unsaved rooms (`area` is `nil` until their
