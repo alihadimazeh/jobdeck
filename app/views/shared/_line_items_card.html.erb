@@ -1,0 +1,49 @@
+<%# locals: (record:, line_items:) -%>
+<%#
+  What a quote or an order charges for, down to the total. The footer spells out subtotal, tax and
+  total, so the rows visibly add up to the number at the bottom.
+
+  On a phone only Description and Total stay as columns; the quantity and unit price move under the
+  description ("112 sq ft × $6.75"), so the money is never behind a sideways scroll. The footer's
+  first cell spans exactly the columns a phone drops, which keeps the amounts in one column at
+  both sizes.
+%>
+<% wide = "max-sm:hidden text-right whitespace-nowrap" %>
+<% amount = "text-right whitespace-nowrap tabular-nums pr-6" %>
+<% footer = capture do %>
+  <% [ [ "Subtotal", record.subtotal ],
+       [ "Tax (#{format_tax_rate(record.tax_rate)})", record.total - record.subtotal ],
+       [ "Total", record.total ] ].each do |label, value| %>
+    <% total = label == "Total" %>
+    <tr class="text-sm <%= total ? "border-t border-base-300 font-semibold text-base-content" : "border-0 font-normal text-base-content/70" %>">
+      <td colspan="2" class="max-sm:hidden"></td>
+      <th scope="row" class="max-sm:pl-6 text-left sm:text-right whitespace-nowrap <%= "font-normal" unless total %>"><%= label %></th>
+      <td class="<%= amount %>"><%= format_currency(value) %></td>
+    </tr>
+  <% end %>
+<% end if line_items.any? %>
+
+<%= render "shared/card", { title: "Line items", count: line_items.size, padded: false } do %>
+  <% if line_items.any? %>
+    <%= render "shared/table", {
+          columns: [ { label: "Description", class: "pl-6" }, { label: "Quantity", class: wide },
+                     { label: "Unit price", class: wide }, { label: "Total", class: amount } ],
+          footer: footer
+        } do %>
+      <% line_items.each do |item| %>
+        <% quantity = [ number_with_precision(item.quantity, precision: 2, strip_insignificant_zeros: true, delimiter: ","), item.unit.presence ].compact.join(" ") %>
+        <tr>
+          <td class="pl-6 wrap-anywhere">
+            <span class="block font-medium text-base-content"><%= item.description %></span>
+            <span class="block text-base-content/70"><%= item.item_type.humanize %><span class="sm:hidden tabular-nums"> · <%= quantity %> × <%= format_currency(item.unit_price) %></span></span>
+          </td>
+          <td class="<%= wide %> tabular-nums text-base-content/70"><%= quantity %></td>
+          <td class="<%= wide %> tabular-nums text-base-content/70"><%= format_currency(item.unit_price) %></td>
+          <td class="<%= amount %> font-medium text-base-content"><%= format_currency(item.total) %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render partial: "shared/empty_state", locals: { title: "No line items added yet." } %>
+  <% end %>
+<% end %>

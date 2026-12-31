@@ -1,10 +1,33 @@
 class OrdersController < ApplicationController
-  before_action :set_job, only: [ :index, :new, :create ]
-  before_action :set_order, only: [ :show, :edit, :update, :destroy ]
+  before_action :set_job, only: [ :new, :create ]
+  before_action :set_order, only: [ :show, :edit, :update, :advance, :destroy ]
 
+  # The index's status views, by the `show` param. Named after what the money is doing, the same
+  # split as the dashboard's cards, rather than one tab per status.
+  VIEWS = {
+    "to_bill" => :to_bill,
+    "awaiting_payment" => :awaiting_payment,
+    "overdue" => :overdue,
+    "paid" => :paid_status,
+    "cancelled" => :cancelled_status
+  }.freeze
+
+  # GET /orders
   # GET /jobs/:job_id/orders
   def index
-    @orders = policy_scope(@job.orders).order(created_at: :desc)
+    @job = Job.find(params[:job_id]) if params[:job_id]
+    orders = policy_scope(@job ? @job.orders : Order)
+    @view = params[:show] if VIEWS.key?(params[:show])
+
+    @q = orders.ransack(params[:q])
+    found = @q.result
+    @counts = VIEWS.transform_values { |scope| found.public_send(scope).count }.merge(nil => found.count)
+
+    found = found.public_send(VIEWS[@view]) if @view
+    @total = found.sum(:total)
+    # Money still owed reads most overdue first, like the dashboard; everything else newest first.
+    found = found.order(Order.arel_table[:due_date].asc.nulls_last) if @view.in?(%w[awaiting_payment overdue])
+    @pagy, @orders = pagy(found.includes(:customer, :job).order(created_at: :desc, id: :desc))
   end
 
   # GET /orders/:id
@@ -50,6 +73,17 @@ class OrdersController < ApplicationController
         format.html { render :edit, status: :unprocessable_content }
         format.json { render json: @order.errors, status: :unprocessable_content }
       end
+    end
+  end
+
+  # PATCH /orders/:id/advance?to=confirmed|invoiced|paid
+  def advance
+    authorize @order, :update?
+
+    if @order.advance_to(params[:to])
+      redirect_to @order, notice: "Order marked as #{@order.status}.", status: :see_other
+    else
+      redirect_to @order, alert: "This order is already #{@order.status}.", status: :see_other
     end
   end
 

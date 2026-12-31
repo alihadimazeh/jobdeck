@@ -1,18 +1,77 @@
-<% content_for :title, "Orders for #{@job.title}" %>
+<%# Every order across jobs, or one job's orders (/jobs/:id/orders): the same page, minus the job
+    and customer that are already in its title. %>
+<% title = @job ? "Orders for #{@job.title}" : "Orders" %>
+<% content_for :title, title %>
+<% list_path = ->(**params) { @job ? job_orders_path(@job, **params) : orders_path(**params) } %>
+<% search = params.dig(:q, :job_title_or_customer_first_name_or_customer_last_name_or_order_number_i_cont).presence %>
+<% can_add = @job && policy(Order).create? %>
 
 <%= render partial: "shared/page_header", locals: {
-      title: "Orders for #{@job.title}",
-      breadcrumbs: [ [ "Jobs", jobs_path ], [ @job.title, job_path(@job) ] ],
-      action: { label: "New Order", path: new_job_order_path(@job) }
+      title: title,
+      breadcrumbs: (@job ? [ [ "Jobs", jobs_path ], [ @job.title, job_path(@job) ] ] : []),
+      action: ({ label: "New Order", path: new_job_order_path(@job) } if can_add)
     } %>
 
-<%= render "shared/table", { columns: [ "Order #", "Status", "Issued", "Total", "" ] } do %>
-  <% if @orders.any? %>
-    <%= render @orders %>
-  <% else %>
-    <%= render partial: "shared/empty_state", locals: {
-          title: "No orders yet.", colspan: 5,
-          cta: { label: "Add the first one", path: new_job_order_path(@job) }
-        } %>
+<%# Views named for what the money is doing, the same split as the dashboard's cards. Links, not
+    buttons: each is its own address, so it can be bookmarked and Back works. They wrap rather than
+    scroll sideways, so a phone shows all of them. %>
+<nav aria-label="Order views" class="mb-4 flex flex-wrap gap-1">
+  <% { nil => "All", "to_bill" => "Not yet billed", "awaiting_payment" => "Waiting on payment",
+       "overdue" => "Overdue", "paid" => "Paid", "cancelled" => "Cancelled" }.each do |view, label| %>
+    <% current = view == @view %>
+    <%= link_to list_path.(**{ show: view, q: params[:q]&.to_unsafe_h }.compact),
+          class: "btn btn-sm #{current ? "btn-soft btn-primary" : "btn-ghost font-normal"}", "aria-current": ("page" if current) do %>
+      <%= label %> <span class="tabular-nums font-normal <%= "text-base-content/70" unless current %>"><%= @counts[view] %></span>
+    <% end %>
+  <% end %>
+</nav>
+
+<% unless @job %>
+  <%= search_form_for @q, url: orders_path, class: "mb-4 flex items-center gap-2 max-w-lg" do |f| %>
+    <%# Keep the view across a search. i_cont, not cont: this Ransack's plain _cont is a
+        case-sensitive LIKE on Postgres, so "kitchen" would miss "Kitchen floor". %>
+    <%= hidden_field_tag :show, @view, id: nil if @view %>
+    <%= f.label :job_title_or_customer_first_name_or_customer_last_name_or_order_number_i_cont, "Search orders", class: "sr-only" %>
+    <%= f.search_field :job_title_or_customer_first_name_or_customer_last_name_or_order_number_i_cont,
+          class: "input min-h-11 w-full", placeholder: "Job, customer or order number" %>
+    <%= f.submit "Search", class: "btn btn-sm" %>
   <% end %>
 <% end %>
+
+<% if @orders.any? %>
+  <%# What this view adds up to, said in words. Not on All: paid, owed and cancelled money summed
+      together isn't a number anyone uses. %>
+  <% if @view %>
+    <% word = { "to_bill" => "to bill", "awaiting_payment" => "owed", "overdue" => "overdue", "paid" => "paid", "cancelled" => "cancelled" }.fetch(@view) %>
+    <p class="mb-3 text-sm text-base-content/70">
+      <span class="font-semibold tabular-nums text-base-content"><%= format_currency(@total) %></span> <%= word %><%= ", most overdue first" if @view.in?(%w[awaiting_payment overdue]) %>
+    </p>
+  <% end %>
+
+  <%= render "shared/card", { padded: false } do %>
+    <%# Clips a striped last row to the card's rounded corners. %>
+    <div class="overflow-hidden rounded-box">
+    <%= render "shared/table", { columns: [
+          { label: (@job ? "Order" : "Job"), class: "pl-4 sm:pl-6" }, { label: "Status", class: "max-md:hidden" },
+          { label: "Issued", class: "max-lg:hidden" }, { label: "Due", class: "max-md:hidden" },
+          { label: "Total", class: "text-right max-sm:px-2" }, { label: tag.span("Actions", class: "sr-only"), class: "max-sm:px-0" } ] } do %>
+      <%= render partial: "orders/order", collection: @orders, locals: { show_job: @job.nil? } %>
+    <% end %>
+    </div>
+  <% end %>
+<% elsif search || @view %>
+  <%= render "shared/card" do %>
+    <%= render partial: "shared/empty_state", locals: {
+          title: (search ? "No orders match your search." : "No orders here right now."),
+          cta: { label: "Show all orders", path: list_path.() } } %>
+  <% end %>
+<% else %>
+  <%= render "shared/card" do %>
+    <%= render partial: "shared/empty_state", locals: {
+          title: "No orders yet.",
+          message: ("Accepting a quote creates the job and its first order. You can add more from the job." unless @job),
+          cta: ({ label: "Add the first one", path: new_job_order_path(@job) } if can_add) } %>
+  <% end %>
+<% end %>
+
+<%== @pagy.series_nav if @pagy.pages > 1 %>

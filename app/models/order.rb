@@ -20,6 +20,24 @@ class Order < ApplicationRecord
   # Invoiced, waiting on the customer to pay.
   scope :awaiting_payment, -> { where(status: :invoiced) }
 
+  # Invoiced and past its due date. The same rule as #days_overdue.
+  scope :overdue, -> { awaiting_payment.where(due_date: ...Date.current) }
+
+  # Billing moves one step at a time; anything else (cancelling, undoing a step) is an edit.
+  NEXT_STATUS = { "draft" => "confirmed", "confirmed" => "invoiced", "invoiced" => "paid" }.freeze
+
+  # Moves the order to the given next status, dating the invoice today unless it already has a
+  # date. False when that isn't this order's next step, so a stale page or a double click can't
+  # skip a stage.
+  def advance_to(status)
+    with_lock do
+      next false unless NEXT_STATUS[self.status] == status
+
+      self.issued_date ||= Date.current if status == "invoiced"
+      update(status: status)
+    end
+  end
+
   # Whole days past due_date, or nil when it isn't due yet (or has no due date). Only an
   # invoiced order can be overdue - a draft's due_date is a plan, not a demand for payment.
   def days_overdue
@@ -31,6 +49,14 @@ class Order < ApplicationRecord
   before_validation :assign_customer_from_job
   before_create     :assign_order_number
   before_save       :recalculate_totals
+
+  def self.ransackable_attributes(auth_object = nil)
+    %w[order_number]
+  end
+
+  def self.ransackable_associations(auth_object = nil)
+    %w[customer job]
+  end
 
   private
 

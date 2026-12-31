@@ -13,67 +13,34 @@
 
 <%= render partial: "shared/page_header", locals: {
       title: @order.order_number,
-      breadcrumbs: [ [ "Jobs", jobs_path ], [ @order.job.title, job_path(@order.job) ] ],
+      title_meta: @order.customer.full_name,
+      breadcrumbs: [ [ "Orders", orders_path ], [ @order.job.title, job_path(@order.job) ] ],
       actions: actions
     } %>
 
-<%# Order details %>
-<div class="mb-6">
-  <%= render "shared/card" do %>
-    <%= render partial: "shared/detail_list", locals: { items: [
-          [ "Customer", link_to(@order.customer.full_name, @order.customer, class: "hover:text-primary") ],
-          [ "Status", status_badge(@order) ],
-          [ "Issued Date", format_date(@order.issued_date) ],
-          [ "Due Date", format_date(@order.due_date) ],
-          [ "Subtotal", format_currency(@order.subtotal) ],
-          [ "Tax Rate", number_to_percentage(@order.tax_rate.to_f * 100, precision: 2) ],
-          [ "Total", tag.span(format_currency(@order.total), class: "font-semibold") ]
-        ] } %>
-    <% if @order.notes.present? %>
-      <div class="mt-4 pt-4 border-t border-base-300">
-        <p class="text-xs font-semibold uppercase tracking-wide text-base-content/70 mb-1">Notes</p>
-        <p class="text-sm text-base-content"><%= @order.notes %></p>
-      </div>
+<%# Where the billing stands and what to do next, read first. See orders/_summary. %>
+<%= render "orders/summary", order: @order %>
+
+<%# What's being billed and its history on the left; the job, the customer and files on the right.
+    Two columns from xl, like the quote page: a priced table needs the width. %>
+<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22.5rem] items-start gap-6 mt-6">
+  <div class="flex flex-col gap-6 min-w-0">
+    <%= render "shared/line_items_card", record: @order, line_items: @order.line_items.sort_by(&:id) %>
+    <%= render "shared/notes_card", notes: @order.notes %>
+    <%= render "activity_notes/section", notable: @order, activity_note: @activity_note, compact: true %>
+  </div>
+
+  <aside class="flex flex-col gap-6 min-w-0" aria-label="Job, customer and documents">
+    <% job = @order.job %>
+    <%= render "shared/card", { title: "Job" } do %>
+      <%= link_to job.title, job, class: "mb-4 w-fit text-sm font-medium text-base-content hover:text-primary wrap-anywhere" %>
+      <%= render partial: "shared/detail_list", locals: { columns: 1, items: [
+            [ "Job site", format_address(**job.attributes.symbolize_keys.slice(:address_line_1, :address_line_2, :city, :province, :postal_code)) ],
+            [ "Assigned to", job.assigned_to ]
+          ] } %>
     <% end %>
-  <% end %>
-</div>
 
-<%# Line items %>
-<% line_items_footer = capture do %>
-  <tr class="bg-base-200">
-    <td colspan="5" class="text-right font-semibold text-base-content">Total</td>
-    <td class="font-semibold text-base-content"><%= format_currency(@order.total) %></td>
-  </tr>
-<% end if @order.line_items.any? %>
-
-<%= render "shared/card", { title: "Line Items", padded: false } do %>
-  <%= render "shared/table", {
-        columns: [ "Type", "Description", "Qty", "Unit", "Unit Price", "Total" ],
-        footer: line_items_footer
-      } do %>
-    <% if @order.line_items.any? %>
-      <% @order.line_items.each do |line_item| %>
-        <tr>
-          <td class="text-base-content/70"><%= line_item.item_type.titleize %></td>
-          <td class="font-medium text-base-content"><%= line_item.description %></td>
-          <td class="text-base-content/70"><%= line_item.quantity %></td>
-          <td class="text-base-content/70"><%= line_item.unit %></td>
-          <td class="text-base-content/70"><%= format_currency(line_item.unit_price) %></td>
-          <td class="font-medium text-base-content"><%= format_currency(line_item.total) %></td>
-        </tr>
-      <% end %>
-    <% else %>
-      <%= render partial: "shared/empty_state", locals: { title: "No line items added yet.", colspan: 6 } %>
-    <% end %>
-  <% end %>
-<% end %>
-
-<%# Activity notes %>
-<div class="mt-6">
-  <%= render "activity_notes/section", notable: @order, activity_note: @activity_note %>
-</div>
-
-<%# Documents %>
-<div class="mt-6">
-  <%= render "documents/section", documentable: @order, document: @document %>
+    <%= render "shared/customer_card", customer: @order.customer %>
+    <%= render "documents/section", documentable: @order, document: @document, compact: true %>
+  </aside>
 </div>

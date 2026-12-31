@@ -1,11 +1,24 @@
+<%# locals: (order:, show_job: true) -%>
+<%# A row leads with the job, which is how a contractor names the work; the order number is
+    secondary, unless the page is already about one job. Below md the status (or how overdue it
+    is) moves under the total and the date columns drop. %>
+<% overdue = order.days_overdue %>
+<% overdue_badge = (render("shared/badge", label: "#{pluralize(overdue, "day")} overdue", variant: :error) if overdue) %>
 <tr id="<%= dom_id(order) %>" class="hover">
-  <td class="font-medium text-base-content">
-    <%= link_to order.order_number, order, class: "hover:text-primary" %>
+  <td class="pl-4 sm:pl-6 max-sm:pr-2 max-lg:w-full wrap-anywhere">
+    <%= link_to (show_job ? order.job.title : order.order_number), order, class: "#{"whitespace-nowrap " unless show_job}font-medium text-base-content hover:text-primary" %>
+    <% if show_job %>
+      <span class="block text-base-content/70"><%= order.customer.full_name %><span class="max-sm:hidden"> · </span><span class="whitespace-nowrap max-sm:block"><%= order.order_number %></span></span>
+    <% end %>
   </td>
-  <td><%= status_badge(order) %></td>
-  <td class="text-base-content/70"><%= format_date(order.issued_date) %></td>
-  <td class="font-medium text-base-content"><%= format_currency(order.total) %></td>
-  <td>
+  <td class="max-md:hidden"><%= status_badge(order) %></td>
+  <td class="max-lg:hidden whitespace-nowrap text-base-content/70"><%= relative_day(order.issued_date) %></td>
+  <td class="max-md:hidden whitespace-nowrap text-base-content/70"><%= overdue_badge || relative_day(order.due_date) %></td>
+  <td class="max-sm:px-2 text-right whitespace-nowrap tabular-nums">
+    <span class="block font-medium text-base-content"><%= format_currency(order.total) %></span>
+    <span class="mt-1 block md:hidden"><%= overdue_badge || status_badge(order) %></span>
+  </td>
+  <td class="w-px max-sm:pl-0 max-sm:pr-1">
     <%= render partial: "shared/row_actions", locals: {
           edit_path: edit_order_path(order),
           delete_path: order_path(order),

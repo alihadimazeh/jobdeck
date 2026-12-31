@@ -93,15 +93,16 @@ RSpec.describe "Orders", type: :request do
       expect(response.body).to include("popovertarget=\"row-actions-order_#{order.id}\"")
     end
 
-    it "show: renders the detail list and a totals footer when there are line items" do
-      order = create(:order, job: job, customer: customer)
-      create(:line_item, order: order, description: "Grout")
+    it "show: renders subtotal, tax and total in the table footer when there are line items" do
+      order = create(:order, job: job, customer: customer, tax_rate: 0.13)
+      create(:line_item, order: order, description: "Grout", quantity: 2, unit_price: 50)
+      order.reload.save!
 
       get order_path(order)
 
-      expect(response.body).to include('<dt class="text-xs font-semibold uppercase tracking-wide text-base-content/70">Subtotal</dt>')
       expect(response.body).to include("Grout")
-      expect(response.body).to include("<tfoot>")
+      footer = Nokogiri::HTML(response.body).css("tfoot tr").map { |row| [ row.at_css("th").text, row.css("td").last.text ] }
+      expect(footer).to eq([ [ "Subtotal", "$100.00" ], [ "Tax (13%)", "$13.00" ], [ "Total", "$113.00" ] ])
     end
 
     it "show: renders an empty state (no tfoot) when there are no line items" do

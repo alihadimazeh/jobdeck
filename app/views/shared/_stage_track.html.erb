@@ -1,0 +1,42 @@
+<%# locals: (record:, steps:, reached:, label:, closed: false) -%>
+<%#
+  Where a record is in its lifecycle, as an ordered list: New → Contacted → Quoted → Converted for
+  a lead, Draft → Sent → Accepted for a quote, Draft → Confirmed → Invoiced → Paid for an order.
+    steps:   the status names in order; the record's own status must be one of them
+    reached: how many leading steps the record proves it went through (ticked)
+    closed:  the record ended badly (lost, rejected, cancelled). Nothing is left to act on, so its
+             dot is neutral, not Job Blue
+  Only the current step is in Job Blue; passed steps are muted ticks, later ones hollow rings. On a
+  phone only the current and next steps keep their labels (ticks alone mark the passed ones). The
+  current step's label is its status badge, so the stage reads in the same colors as everywhere else.
+-%>
+<% current = steps.index(record.status) %>
+<ol class="flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-4 border-b border-base-300" aria-label="<%= label %>">
+  <% steps.each_with_index do |step, i| %>
+    <% now = i == current %>
+    <% passed = !now && i < reached %>
+    <li class="flex items-center gap-2 sm:gap-3 <%= "flex-1" unless i == steps.size - 1 %>" <%= "aria-current=step" if now %>>
+      <span class="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap text-xs sm:text-sm">
+        <% if now %>
+          <% if closed %>
+            <span class="size-3 rounded-full bg-base-content/40 shrink-0" aria-hidden="true"></span>
+          <% else %>
+            <span class="size-3 rounded-full bg-primary ring-4 ring-primary/15 shrink-0" aria-hidden="true"></span>
+          <% end %>
+          <%= status_badge(record, step) %>
+        <% elsif passed %>
+          <svg xmlns="http://www.w3.org/2000/svg" class="size-4 text-base-content/50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span class="text-base-content/70 max-sm:sr-only"><%= step.humanize %><span class="sr-only"> (done)</span></span>
+        <% else %>
+          <span class="size-3 rounded-full border-2 border-base-content/25 shrink-0" aria-hidden="true"></span>
+          <span class="text-base-content/70 <%= "max-sm:sr-only" if i > current + 1 %>"><%= step.humanize %></span>
+        <% end %>
+      </span>
+      <% unless i == steps.size - 1 %>
+        <span class="h-px flex-1 min-w-3 <%= passed ? "bg-base-content/60" : "bg-base-300" %>" aria-hidden="true"></span>
+      <% end %>
+    </li>
+  <% end %>
+</ol>
